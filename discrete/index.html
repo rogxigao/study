@@ -1019,6 +1019,246 @@ input[type=range]::-moz-range-thumb{border-color:#0F0F0F}
 @media print{.ex-mark,.ex-tools{display:none!important}}
 
 </style>
+<script id="gahaga-sync">
+/* gahaga 进度同步 v1 — 注入到课程页 <head> 末尾，占位符 discrete / dm.rosen.v1 由 tools/inject-sync.js 替换 */
+(function () {
+  var SITE = 'discrete';
+  var DATA_KEY = 'dm.rosen.v1';
+  var META_KEY = 'gahaga.sync.meta.' + SITE;
+  var CODE_KEY = 'gahaga.sync.code';
+  var API = '/api/progress?site=' + SITE;
+  var origSet = Storage.prototype.setItem;
+
+  function readMeta() { try { return JSON.parse(localStorage.getItem(META_KEY)) || {}; } catch (e) { return {}; } }
+  function writeMeta(m) { try { origSet.call(localStorage, META_KEY, JSON.stringify(m)); } catch (e) {} }
+  function getCode() { try { return localStorage.getItem(CODE_KEY) || ''; } catch (e) { return ''; } }
+  function readData() { try { return JSON.parse(localStorage.getItem(DATA_KEY)) || {}; } catch (e) { return {}; } }
+  function writeData(obj) { try { origSet.call(localStorage, DATA_KEY, JSON.stringify(obj)); } catch (e) {} }
+
+  var M = readMeta();
+  var timer = 0;
+  var retries = 0;
+  var status = getCode() ? 'idle' : 'off';
+
+  /* ---------- 合并：只增不删，同类取大 ---------- */
+  function merge(a, b) {
+    if (!a || typeof a !== 'object') return b;
+    if (!b || typeof b !== 'object') return a;
+    if (Array.isArray(a) || Array.isArray(b)) {
+      var out = (Array.isArray(a) ? a : []).slice();
+      (Array.isArray(b) ? b : []).forEach(function (x) { if (out.indexOf(x) < 0) out.push(x); });
+      return out;
+    }
+    var r = {};
+    Object.keys(a).forEach(function (k) { r[k] = a[k]; });
+    Object.keys(b).forEach(function (k) {
+      if (!(k in r)) { r[k] = b[k]; return; }
+      var x = r[k], y = b[k];
+      if (x && y && typeof x === 'object' && typeof y === 'object') r[k] = merge(x, y);
+      else if (typeof x === 'number' && typeof y === 'number') r[k] = Math.max(x, y);
+      else if (x === undefined || x === null || x === false || x === 0 || x === '') r[k] = y;
+    });
+    return r;
+  }
+
+  /* ---------- 启动前拉取：同步 XHR，保证页面读到的是云端最新 ---------- */
+  function pullAtBoot() {
+    var c = getCode();
+    if (!c) return;
+    try {
+      var x = new XMLHttpRequest();
+      x.open('GET', API, false);
+      x.setRequestHeader('x-sync-key', c);
+      x.timeout = 3500;
+      x.send(null);
+      if (x.status !== 200) { status = x.status === 503 ? 'nokv' : 'error'; return; }
+      var r = JSON.parse(x.responseText || '{}');
+      var remote = r.data && typeof r.data === 'object' ? r.data : null;
+      if (!remote) { status = 'idle'; return; }
+      if (!M.updatedAt || r.updatedAt > M.updatedAt) {
+        var local = readData();
+        var merged = M.dirty ? merge(local, remote) : remote;
+        writeData(merged);
+        M.updatedAt = r.updatedAt;
+        M.lastSync = Date.now();
+        writeMeta(M);
+      } else if (M.dirty) {
+        writeData(merge(readData(), remote));
+      }
+      status = 'idle';
+    } catch (e) {
+      status = 'error';
+    }
+  }
+
+  /* ---------- 本地一变就标记脏 ---------- */
+  Storage.prototype.setItem = function (k, v) {
+    origSet.apply(this, arguments);
+    if (k !== DATA_KEY) return;
+    M.dirty = true;
+    M.updatedAt = Date.now();
+    writeMeta(M);
+    schedule();
+  };
+
+  function schedule() {
+    if (!getCode()) return;
+    clearTimeout(timer);
+    timer = setTimeout(push, 1200);
+  }
+
+  function push(beacon) {
+    var c = getCode();
+    if (!c) return;
+    if (M.dirty === false && !beacon) return;
+    var body = JSON.stringify({ key: c, data: readData() });
+    if (beacon === 'beacon' && navigator.sendBeacon) {
+      try { navigator.sendBeacon(API, new Blob([body], { type: 'application/json' })); return; } catch (e) {}
+    }
+    status = 'syncing';
+    paint();
+    fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-sync-key': c }, body: body, keepalive: true })
+      .then(function (res) {
+        if (res.status === 409) return res.json().then(function (r) { return { conflict: true, r: r }; });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (r) {
+        if (r.conflict) {
+          writeData(merge(readData(), r.r.data || {}));
+          M.dirty = true;
+          status = 'conflict';
+          paint();
+          return;
+        }
+        M.dirty = false;
+        M.updatedAt = r.updatedAt || Date.now();
+        M.lastSync = Date.now();
+        writeMeta(M);
+        retries = 0;
+        status = 'ok';
+        paint();
+      })
+      .catch(function () {
+        retries++;
+        status = 'error';
+        paint();
+        if (retries <= 3) setTimeout(function () { push(); }, 3000 * retries);
+      });
+  }
+
+  /* ---------- 悬浮入口 ---------- */
+  var LABEL = {
+    off: '未开启同步',
+    idle: '同步就绪',
+    syncing: '同步中…',
+    ok: '已同步',
+    error: '离线，稍后重试',
+    conflict: '有冲突，点击处理',
+    nokv: '后端未配置'
+  };
+
+  function hhmm(ts) {
+    if (!ts) return '';
+    var d = new Date(ts);
+    return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  }
+
+  function paint() {
+    var btn = document.getElementById('gsync-btn');
+    var st = document.getElementById('gsync-state');
+    if (!btn) return;
+    var text = LABEL[status] || '同步';
+    if (status === 'ok' && M.lastSync) text = '已同步 ' + hhmm(M.lastSync);
+    btn.textContent = '☁ ' + (status === 'off' ? '同步' : text.replace('已同步', ''));
+    btn.title = getCode() ? text : '点击设置跨设备同步';
+    btn.setAttribute('data-s', status);
+    if (st) st.textContent = getCode() ? text + (M.lastSync ? '（' + new Date(M.lastSync).toLocaleString() + '）' : '') : '尚未开启，粘贴同步码即可跨设备';
+  }
+
+  function ui() {
+    if (document.getElementById('gsync')) return;
+    var css = document.createElement('style');
+    css.textContent =
+      '#gsync{position:fixed;right:16px;bottom:16px;z-index:9998;font:12px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#333;}' +
+      '@media (prefers-color-scheme:dark){#gsync{color:#ddd}}' +
+      '#gsync-btn{cursor:pointer;border:1px solid rgba(120,120,120,.35);background:rgba(255,255,255,.92);color:inherit;border-radius:999px;padding:6px 12px;font-size:12px;backdrop-filter:blur(8px);box-shadow:0 2px 10px rgba(0,0,0,.08);opacity:.55;transition:opacity .2s}' +
+      '#gsync-btn:hover{opacity:1}' +
+      '@media (prefers-color-scheme:dark){#gsync-btn{background:rgba(30,30,30,.9)}}' +
+      '#gsync-btn[data-s="ok"]{border-color:rgba(46,160,120,.5)}' +
+      '#gsync-btn[data-s="error"],#gsync-btn[data-s="conflict"],#gsync-btn[data-s="nokv"]{border-color:rgba(200,120,60,.6)}' +
+      '#gsync-panel{position:absolute;right:0;bottom:38px;width:280px;padding:12px;border-radius:12px;background:#fff;border:1px solid rgba(0,0,0,.1);box-shadow:0 8px 30px rgba(0,0,0,.16)}' +
+      '@media (prefers-color-scheme:dark){#gsync-panel{background:#1e1f22;border-color:rgba(255,255,255,.12)}}' +
+      '#gsync-panel p{margin:0 0 8px;font-size:12px;line-height:1.6;opacity:.8}' +
+      '#gsync-panel input{width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid rgba(120,120,120,.4);border-radius:8px;font:12px/1.4 inherit;background:transparent;color:inherit;margin-bottom:8px}' +
+      '#gsync-panel button{cursor:pointer;padding:5px 10px;border-radius:8px;border:1px solid rgba(120,120,120,.4);background:transparent;color:inherit;font-size:12px;margin-right:6px}' +
+      '#gsync-panel button.pri{background:#2f6f5e;border-color:#2f6f5e;color:#fff}';
+    document.head.appendChild(css);
+
+    var box = document.createElement('div');
+    box.id = 'gsync';
+    box.innerHTML =
+      '<div id="gsync-panel" hidden>' +
+      '<p id="gsync-state"></p>' +
+      '<input id="gsync-code" type="text" placeholder="粘贴同步码（16 位以上）" autocomplete="off" spellcheck="false">' +
+      '<div><button class="pri" id="gsync-save">保存并同步</button><button id="gsync-close">关闭</button></div>' +
+      '</div>' +
+      '<button id="gsync-btn" type="button">☁ 同步</button>';
+    document.body.appendChild(box);
+
+    document.getElementById('gsync-btn').onclick = function () {
+      var p = document.getElementById('gsync-panel');
+      p.hidden = !p.hidden;
+      document.getElementById('gsync-code').value = getCode();
+      paint();
+    };
+    document.getElementById('gsync-close').onclick = function () {
+      document.getElementById('gsync-panel').hidden = true;
+    };
+    document.getElementById('gsync-save').onclick = function () {
+      var v = document.getElementById('gsync-code').value.trim();
+      if (v && v.length < 16) { alert('同步码至少 16 位，请完整粘贴'); return; }
+      try { v ? origSet.call(localStorage, CODE_KEY, v) : localStorage.removeItem(CODE_KEY); } catch (e) {}
+      if (!v) { status = 'off'; paint(); return; }
+      status = 'syncing';
+      paint();
+      fetch(API, { headers: { 'x-sync-key': v } })
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+        .then(function (r) {
+          var remote = r.data && typeof r.data === 'object' ? r.data : null;
+          if (remote) {
+            writeData(merge(readData(), remote));
+            M.updatedAt = r.updatedAt || Date.now();
+            M.dirty = true;
+            writeMeta(M);
+            push();
+            setTimeout(function () { location.reload(); }, 600);
+          } else {
+            M.dirty = true;
+            writeMeta(M);
+            push();
+          }
+        })
+        .catch(function (e) {
+          status = String(e) === '503' ? 'nokv' : 'error';
+          paint();
+          if (status === 'nokv') alert('云端还没配置好存储，稍后再试');
+        });
+    };
+    paint();
+  }
+
+  pullAtBoot();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ui);
+  else ui();
+  window.addEventListener('pagehide', function () { if (getCode() && M.dirty) push('beacon'); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden' && getCode() && M.dirty) push('beacon');
+  });
+  window.__gsync = { pull: pullAtBoot, push: push, state: function () { return status; } };
+})();
+
+</script>
 </head>
 <body>
 <div id="rdbar"></div>
