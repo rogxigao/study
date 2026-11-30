@@ -604,7 +604,7 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
     var before = {}, after = {};
     flat(prev || {}, '', before);
     flat(doc, '', after);
-    var ts = doc[TS] || {};
+    var ts = Object.assign({}, (prev && prev[TS]) || {});
     var now = Date.now();
     Object.keys(after).forEach(function (k) {
       if (JSON.stringify(before[k]) !== JSON.stringify(after[k])) ts[k] = now;
