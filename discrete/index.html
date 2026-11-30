@@ -1036,12 +1036,45 @@ input[type=range]::-moz-range-thumb{border-color:#0F0F0F}
   function writeData(obj) { try { origSet.call(localStorage, DATA_KEY, JSON.stringify(obj)); } catch (e) {} }
 
   var M = readMeta();
+  var lastDoc = readData();
   var timer = 0;
   var retries = 0;
   var status = getCode() ? 'idle' : 'off';
 
-  /* ---------- 合并：只增不删，同类取大 ---------- */
-  function merge(a, b) {
+  /* ---------- 合并 ----------
+     文档里自带一份 __ts（按叶子路径记录最后修改时间），两边都有 __ts 时按时间取新，
+     这样「取消勾选」这种删除才会被尊重；任一侧还没有 __ts（旧数据）则退回只增不减的合并。 */
+  var TS = '__ts';
+  var SEP = '\u0001';
+
+  function flat(o, prefix, acc) {
+    if (o && typeof o === 'object' && !Array.isArray(o)) {
+      var keys = Object.keys(o);
+      if (!keys.length && prefix) { acc[prefix] = {}; return; }
+      keys.forEach(function (k) {
+        if (k === TS) return;
+        flat(o[k], prefix ? prefix + SEP + k : k, acc);
+      });
+    } else if (prefix) {
+      acc[prefix] = o;
+    }
+  }
+
+  function unflat(map) {
+    var root = {};
+    Object.keys(map).forEach(function (path) {
+      var parts = path.split(SEP);
+      var cur = root;
+      for (var i = 0; i < parts.length - 1; i++) {
+        if (!cur[parts[i]] || typeof cur[parts[i]] !== 'object') cur[parts[i]] = {};
+        cur = cur[parts[i]];
+      }
+      cur[parts[parts.length - 1]] = map[path];
+    });
+    return root;
+  }
+
+  function unionInto(a, b) {
     if (!a || typeof a !== 'object') return b;
     if (!b || typeof b !== 'object') return a;
     if (Array.isArray(a) || Array.isArray(b)) {
@@ -1052,13 +1085,68 @@ input[type=range]::-moz-range-thumb{border-color:#0F0F0F}
     var r = {};
     Object.keys(a).forEach(function (k) { r[k] = a[k]; });
     Object.keys(b).forEach(function (k) {
+      if (k === TS) return;
       if (!(k in r)) { r[k] = b[k]; return; }
       var x = r[k], y = b[k];
-      if (x && y && typeof x === 'object' && typeof y === 'object') r[k] = merge(x, y);
+      if (x && y && typeof x === 'object' && typeof y === 'object') r[k] = unionInto(x, y);
       else if (typeof x === 'number' && typeof y === 'number') r[k] = Math.max(x, y);
       else if (x === undefined || x === null || x === false || x === 0 || x === '') r[k] = y;
     });
     return r;
+  }
+
+  function mergeByTs(a, b) {
+    var A = {}, B = {};
+    flat(a, '', A);
+    flat(b, '', B);
+    var ta = a[TS] || {}, tb = b[TS] || {};
+    var paths = Object.keys(A);
+    Object.keys(B).forEach(function (k) { if (!(k in A)) paths.push(k); });
+
+    var out = {}, ts = {};
+    paths.forEach(function (k) {
+      var inA = k in A, inB = k in B;
+      var va = A[k], vb = B[k];
+      var xa = ta[k] || 0, xb = tb[k] || 0;
+      var pick, keep = true;
+      if (xa > xb) pick = va;
+      else if (xb > xa) pick = vb;
+      else if (inA && inB) {
+        if (va === null || va === false || va === 0 || va === '') pick = vb;
+        else if (typeof va === 'number' && typeof vb === 'number') pick = Math.max(va, vb);
+        else pick = va;
+      } else pick = inA ? va : vb;
+      if (pick === undefined) keep = false;
+      if (keep) out[k] = pick;
+      ts[k] = Math.max(xa, xb);
+    });
+
+    var doc = unflat(out);
+    doc[TS] = ts;
+    return doc;
+  }
+
+  function merge(a, b) {
+    if (!a || typeof a !== 'object') return b;
+    if (!b || typeof b !== 'object') return a;
+    if (a[TS] && b[TS]) return mergeByTs(a, b);
+    return unionInto(a, b);
+  }
+
+  /* 记录本地改了哪些叶子，删除也留时间戳（墓碑），否则另一台设备会把取消的勾合并回来 */
+  function stamp(doc, prev) {
+    var before = {}, after = {};
+    flat(prev || {}, '', before);
+    flat(doc, '', after);
+    var ts = doc[TS] || {};
+    var now = Date.now();
+    Object.keys(after).forEach(function (k) {
+      if (JSON.stringify(before[k]) !== JSON.stringify(after[k])) ts[k] = now;
+    });
+    Object.keys(before).forEach(function (k) {
+      if (!(k in after)) ts[k] = now;
+    });
+    doc[TS] = ts;
   }
 
   /* ---------- 启动前拉取：同步 XHR，保证页面读到的是云端最新 ---------- */
@@ -1079,11 +1167,14 @@ input[type=range]::-moz-range-thumb{border-color:#0F0F0F}
         var local = readData();
         var merged = M.dirty ? merge(local, remote) : remote;
         writeData(merged);
+        lastDoc = merged;
         M.updatedAt = r.updatedAt;
         M.lastSync = Date.now();
         writeMeta(M);
       } else if (M.dirty) {
-        writeData(merge(readData(), remote));
+        var m2 = merge(readData(), remote);
+        writeData(m2);
+        lastDoc = m2;
       }
       status = 'idle';
     } catch (e) {
@@ -1091,10 +1182,18 @@ input[type=range]::-moz-range-thumb{border-color:#0F0F0F}
     }
   }
 
-  /* ---------- 本地一变就标记脏 ---------- */
+  /* ---------- 本地一变就标记脏，并把改动记进 __ts ---------- */
   Storage.prototype.setItem = function (k, v) {
     origSet.apply(this, arguments);
     if (k !== DATA_KEY) return;
+    try {
+      var next = JSON.parse(v);
+      if (next && typeof next === 'object') {
+        stamp(next, lastDoc);
+        lastDoc = next;
+        origSet.call(localStorage, DATA_KEY, JSON.stringify(next));
+      }
+    } catch (e) {}
     M.dirty = true;
     M.updatedAt = Date.now();
     writeMeta(M);
@@ -1125,7 +1224,9 @@ input[type=range]::-moz-range-thumb{border-color:#0F0F0F}
       })
       .then(function (r) {
         if (r.conflict) {
-          writeData(merge(readData(), r.r.data || {}));
+          var mc = merge(readData(), r.r.data || {});
+          writeData(mc);
+          lastDoc = mc;
           M.dirty = true;
           status = 'conflict';
           paint();
@@ -1243,7 +1344,9 @@ input[type=range]::-moz-range-thumb{border-color:#0F0F0F}
         .then(function (r) {
           var remote = r.data && typeof r.data === 'object' ? r.data : null;
           if (remote) {
-            writeData(merge(readData(), remote));
+            var mg = merge(readData(), remote);
+            writeData(mg);
+            lastDoc = mg;
             M.updatedAt = r.updatedAt || Date.now();
             M.dirty = true;
             writeMeta(M);
