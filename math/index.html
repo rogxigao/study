@@ -161,8 +161,8 @@
     var st = document.getElementById('gsync-state');
     if (!btn) return;
     var text = LABEL[status] || '同步';
-    if (status === 'ok' && M.lastSync) text = '已同步 ' + hhmm(M.lastSync);
-    btn.textContent = '☁ ' + (status === 'off' ? '同步' : text.replace('已同步', ''));
+    var short = status === 'off' ? '同步' : status === 'ok' && M.lastSync ? hhmm(M.lastSync) : text;
+    btn.textContent = '☁ ' + short;
     btn.title = getCode() ? text : '点击设置跨设备同步';
     btn.setAttribute('data-s', status);
     if (st) st.textContent = getCode() ? text + (M.lastSync ? '（' + new Date(M.lastSync).toLocaleString() + '）' : '') : '尚未开启，粘贴同步码即可跨设备';
