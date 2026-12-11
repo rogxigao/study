@@ -313,6 +313,65 @@
     }));
   }
 
+  /* ---------- 渲染：习题精解 ---------- */
+  function renderExercise(key) {
+    const pack = (window.EXERCISES || {})[key];
+    if (!pack) { location.hash = '#/home'; return; }
+    $('#crumb').textContent = pack.crumb || '习题精解';
+
+    const tools = pack.methods.map(m =>
+      '<div class="xtool"><b>' + esc(m.name) + '</b><span>' + esc(m.hint) + '</span></div>').join('');
+
+    const chips = '<button class="xchip on" data-type="all">全部</button>' +
+      pack.methods.map(m => '<button class="xchip" data-type="' + m.key + '">' + esc(m.name) + '</button>').join('');
+
+    const cards = pack.items.map(it =>
+      '<article class="xcard" id="q-' + it.no + '" data-type="' + it.type + '">' +
+        '<div class="xcard-head"><span class="xno">' + it.no + '</span>' +
+        '<span class="xtype">' + esc(it.typeName) + '</span></div>' +
+        '<div class="xq">\\[' + it.tex + '\\]</div>' +
+        '<div class="xidea"><b>认型</b>' + it.idea + '</div>' +
+        '<ol class="xsteps">' + it.steps.map(s => '<li>' + s + '</li>').join('') + '</ol>' +
+        '<div class="xans"><span class="lab">答案</span>\\[' + it.ans + '\\]</div>' +
+        (it.note ? '<p class="xnote"><b>留意</b>' + it.note + '</p>' : '') +
+      '</article>').join('');
+
+    view.innerHTML =
+      '<div class="xhead">' +
+        '<div class="overline">' + esc(pack.overline) + '</div>' +
+        '<h1>' + esc(pack.title) + '</h1>' +
+        '<p class="tagline">' + esc(pack.tagline) + '</p>' +
+        '<div class="xmeta">' + pack.meta.map(t => '<span>' + esc(t) + '</span>').join('') + '</div>' +
+      '</div>' +
+      '<div class="xintro">' + pack.intro + '</div>' +
+      '<div class="xtools">' + tools + '</div>' +
+      '<div class="xfilter">' + chips + '<span class="xcount" id="xCount"></span></div>' +
+      '<div id="xList">' + cards + '</div>' +
+      '<div class="foot" style="margin-top:38px"><span>不定积分 · 16 题精解</span><span>共 16 题 · 六类方法</span><span>公式渲染 KaTeX</span></div>';
+
+    afterRender();
+
+    const list = view.querySelectorAll('.xcard');
+    const count = $('#xCount');
+    function apply(t) {
+      let n = 0;
+      list.forEach(c => {
+        const hit = t === 'all' || c.dataset.type === t;
+        c.style.display = hit ? '' : 'none';
+        if (hit) n++;
+      });
+      if (count) count.textContent = n + ' / ' + list.length;
+    }
+    view.querySelectorAll('.xchip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        view.querySelectorAll('.xchip').forEach(b => b.classList.remove('on'));
+        btn.classList.add('on');
+        apply(btn.dataset.type);
+      });
+    });
+    apply('all');
+  }
+
   /* ---------- 路由 ---------- */
   function disposeAll() {
     disposers.forEach(fn => { try { fn(); } catch (e) { } });
@@ -324,6 +383,7 @@
     closeSidebar();
     const h = location.hash || '#/home';
     if (h.indexOf('#/s/') === 0) renderSection(h.slice(4));
+    else if (h.indexOf('#/ex/') === 0) renderExercise(h.slice(5));
     else if (h === '#/formulas') renderFormulas();
     else renderHome();
     markActive();

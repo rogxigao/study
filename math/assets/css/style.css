@@ -772,3 +772,167 @@ input[type="range"]::-moz-range-thumb {
   .main { margin: 0; }
   body { background: #fff; }
 }
+
+/* ===== 习题精解页 ===== */
+.xhead { margin-bottom: 6px; }
+.xhead h1 {
+  font-family: var(--serif);
+  font-size: 33px;
+  line-height: 1.4;
+  margin: 8px 0 10px;
+  font-weight: 600;
+  letter-spacing: .01em;
+}
+.xhead .tagline { margin: 0; color: var(--ink-2); font-size: 15px; }
+.xmeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 12px;
+  font-size: 11.5px;
+  color: var(--ink-3);
+  letter-spacing: .06em;
+}
+.xintro { margin: 24px 0 0; }
+.xintro p { font-size: 14.6px; color: var(--ink-2); }
+.xintro .lead { font-size: 15.4px; color: var(--ink); }
+.xtools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 22px 0 10px;
+}
+.xtool {
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 10px 13px;
+  background: rgba(255, 253, 247, .5);
+}
+.xtool b { display: block; font-size: 13.5px; font-weight: 600; }
+.xtool span { font-size: 12.5px; color: var(--ink-3); line-height: 1.6; }
+
+.xfilter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0 22px;
+  padding-top: 4px;
+}
+.xchip {
+  font-family: var(--sans);
+  font-size: 12.5px;
+  padding: 4px 13px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s;
+  line-height: 1.9;
+}
+.xchip:hover { border-color: var(--ink-3); color: var(--ink); }
+.xchip.on { background: var(--ink); border-color: var(--ink); color: #f8f3e7; }
+.xcount {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.xcard {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: rgba(255, 253, 247, .7);
+  padding: 20px 22px 18px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-s);
+}
+.xcard-head { display: flex; align-items: baseline; gap: 10px; }
+.xno {
+  font-family: var(--mono);
+  font-size: 17px;
+  color: var(--accent);
+  font-weight: 500;
+  line-height: 1;
+}
+.xno::before {
+  content: "题 ";
+  font-size: 10.5px;
+  color: var(--ink-3);
+  letter-spacing: .12em;
+}
+.xtype {
+  font-size: 11px;
+  letter-spacing: .06em;
+  color: var(--ink-3);
+  border: 1px solid var(--line-2);
+  background: var(--paper-3);
+  padding: 0 8px;
+  border-radius: 99px;
+  line-height: 1.7;
+}
+.xq { margin: 4px 0 2px; }
+.xq .katex-display { margin: 12px 0 6px !important; }
+.xidea {
+  font-size: 13.9px;
+  color: var(--ink-2);
+  background: rgba(223, 233, 227, .5);
+  border-left: 2px solid var(--green);
+  padding: 8px 12px;
+  margin: 14px 0 6px;
+  line-height: 1.8;
+}
+.xidea b {
+  font-size: 10.5px;
+  letter-spacing: .16em;
+  color: var(--green);
+  margin-right: 8px;
+  font-weight: 600;
+}
+.xsteps { margin: 8px 0 0; padding-left: 20px; font-size: 14.2px; color: var(--ink-2); }
+.xsteps > li { margin: 12px 0; }
+.xsteps > li::marker { font-family: var(--mono); font-size: 11.5px; color: var(--accent-2); }
+.xsteps p { margin: 0 0 2px; }
+.xans {
+  margin-top: 16px;
+  padding: 10px 14px 12px;
+  background: rgba(243, 232, 207, .5);
+  border: 1px solid #e7d9b9;
+  border-radius: 3px;
+}
+.xans .lab {
+  display: block;
+  font-size: 10px;
+  letter-spacing: .18em;
+  color: var(--amber);
+  margin-bottom: 2px;
+}
+.xans .katex-display { margin: 8px 0 2px !important; }
+.xnote {
+  font-size: 12.8px;
+  color: var(--ink-3);
+  margin: 14px 0 0;
+  padding-top: 11px;
+  border-top: 1px dashed var(--line-2);
+  line-height: 1.8;
+}
+.xnote b {
+  font-size: 10.5px;
+  letter-spacing: .16em;
+  color: var(--accent);
+  margin-right: 8px;
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .xhead h1 { font-size: 26px; }
+  .xtools { grid-template-columns: 1fr; }
+  .xcard { padding: 16px 15px 14px; }
+  .xsteps { padding-left: 17px; }
+}
+
+@media print {
+  .xcard { break-inside: avoid; page-break-inside: avoid; }
+  .xfilter, .xtools { display: none; }
+}
