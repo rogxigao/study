@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#faf9f6">
+<title>计算机科学概论 · 期末复习 | 课程精读</title>
+<meta name="description" content="计算机科学概论 2026-2027(1) 期末复习：题型、核心定义、缩写表、进制与补码、软件工程、网络、样题精讲与在线刷题。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2324483e'/%3E%3Ctext x='32' y='46' font-family='Georgia,serif' font-size='34' font-weight='700' fill='%23ffffff' text-anchor='middle'%3E%E8%AF%BB%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/review.css?v=20261221a">
+<link rel="stylesheet" href="../../assets/ai-assistant.css?v=20261221a">
+</head>
+<body data-key="cs">
+<div class="topbar"><div class="topbar-in">
+  <div class="crumb"><a href="../../">课程精读</a> / <a href="../">期末复习</a> / 计算机科学概论</div>
+  <div class="tagline">FINAL REVIEW · CS</div>
+</div></div>
+
+<main class="wrap narrow">
+<a class="backlink" href="../">← 返回期末复习总览</a>
+<header class="hero subject">
+  <p class="kicker">FINAL REVIEW · 计算机科学概论</p>
+  <h1>计算机科学概论<small>依据 2026-2027(1) 老师复习要点 PDF 与要点清单整理</small></h1>
+  <p class="lede">先把题型、缩写、进制与数据表示这些“送分题”拿稳，再用样题和简答模板练表达。内容按 2026-12-21 课上发的两份最新资料编排；往年 2021-22、2023-24 要点只作补充。</p>
+  <div class="meta">
+    <span class="pill accent">最新：2026-2027(1)</span>
+    <span class="pill">选择 20 + 填空 20 + 简答 40 + 设计 20</span>
+    <span class="pill">学习 8 节</span>
+    <span class="pill">刷题 26 题</span>
+  </div>
+</header>
+
+<div class="switch" role="tablist" aria-label="学习与刷题切换">
+  <button data-tab="learn" class="on" role="tab" aria-selected="true">学习内容</button>
+  <button data-tab="quiz" role="tab" aria-selected="false">刷题练习<em>26</em></button>
+</div>
+
+<section id="tab-learn">
+  <div class="toc">
+    <a href="#s1"><b>01</b>题型与分值</a>
+    <a href="#s2"><b>02</b>进制·补码·余码·浮点</a>
+    <a href="#s3"><b>03</b>硬件与机器周期</a>
+    <a href="#s4"><b>04</b>操作系统与语言</a>
+    <a href="#s5"><b>05</b>软件工程与复杂度</a>
+    <a href="#s6"><b>06</b>数据结构与数据库</a>
+    <a href="#s7"><b>07</b>网络与安全</a>
+    <a href="#s8"><b>08</b>缩写表与样题模板</a>
+  </div>
+
+  <section class="sec" id="s1">
+    <div class="sec-head"><span class="no">01</span><h2>考什么：题型、分值与复习顺序</h2></div>
+    <div class="table-wrap"><table class="table">
+      <tr><th>题型</th><th>题量 × 分值</th><th>合计</th><th>怎么拿分</th></tr>
+      <tr><td>Ⅰ 选择题</td><td>10 × 2 分</td><td>20</td><td>进制转换、补码、IPv6、复杂度、白盒/黑盒、栈队列，都是固定套路</td></tr>
+      <tr><td>Ⅱ 填空题</td><td>10 空 × 2 分</td><td>20</td><td>算法表示法、软件测试分类、耦合、机器周期、生命周期、缩写全称</td></tr>
+      <tr><td>Ⅲ 简答题</td><td>10 × 4 分</td><td>40</td><td>设备与分层、URL 四段、缩写全称、翻译过程、电路输出、浮点数编码</td></tr>
+      <tr><td>Ⅳ 设计与分析</td><td>2 × 10 分</td><td>20</td><td>二分查找 C 代码 + 图灵机计算过程</td></tr>
+    </table></div>
+    <div class="callout tip"><span class="label">来源</span>题型与分值来自老师 2026-2027(1) 复习要点 PDF；PDF 还给出了教材页码与 Question &amp; Exercises 题号，清单 docx 把考点逐条列出并附代码/图灵机表。两份都在本地 <code>期末复习/大一上/03_计算机科学概论/01_考纲与题型/</code>。</div>
+    <div class="callout warn"><span class="label">注意</span>2026-2027 清单比 2023-2024 旧要点多了散列表线性探测、死锁三条件/临界区/互斥、控制耦合与数据耦合、逻辑内聚与功能内聚、IR/PC、溢出与截断、元组操作、SQL、开发模型等；旧要点不要当主范围。</div>
+  </section>
+
+  <section class="sec" id="s2">
+    <div class="sec-head"><span class="no">02</span><h2>数据表示：进制、补码、余码、浮点数</h2></div>
+    <h3>1. 容量单位与二进制位</h3>
+    <p><b>1 Byte = 8 bits</b>。存储容量按 2 的幂递增：</p>
+    <div class="table-wrap"><table class="table">
+      <tr><th>单位</th><th>全称</th><th>字节数</th></tr>
+      <tr><td>KB</td><td>Kilobyte</td><td>2<sup>10</sup> = 1024 B</td></tr>
+      <tr><td>MB</td><td>Megabyte</td><td>2<sup>20</sup> B</td></tr>
+      <tr><td>GB</td><td>Gigabyte</td><td>2<sup>30</sup> B</td></tr>
+      <tr><td>TB</td><td>Terabyte</td><td>2<sup>40</sup> B</td></tr>
+      <tr><td>PB</td><td>Petabyte</td><td>2<sup>50</sup> B</td></tr>
+    </table></div>
+    <h3>2. 进制互转</h3>
+    <ul>
+      <li><b>二 ↔ 十六</b>：每 4 位一组；<b>二 ↔ 八</b>：每 3 位一组；不足位在整数部分左补 0、在 fractional 部分右补 0。</li>
+      <li><b>二 → 十</b>：按位权展开；<b>十 → 二</b>：整数除 2 取余倒读，小数乘 2 取整顺读。</li>
+    </ul>
+    <div class="formula">例：(11000100101)<sub>2</sub> = 0110 0010 0101 = <b>(625)<sub>16</sub></b>；反过来 (2AC)<sub>16</sub> = 0010 1010 1100 = (1254)<sub>8</sub></div>
+    <h3>3. 补码（Two's complement）</h3>
+    <p>正数的补码就是原码；负数：<b>对应正数二进制 → 按位取反 → 末位加 1</b>。n 位补码范围是 −2<sup>n−1</sup> ~ 2<sup>n−1</sup>−1。</p>
+    <div class="formula">8 位 −12：12 = 0000 1100 → 取反 1111 0011 → 加 1 = <b>1111 0100</b></div>
+    <p>看到补码求原值：若最高位是 1，则“取反加一”得到绝对值，再加负号。</p>
+    <h3>4. 余码（Excess notation）</h3>
+    <p>把 n 位二进制无符号值整体平移一个偏置（bias）。n 位余码偏置为 <b>2<sup>n−1</sup></b>：存的值 = 真值 + 偏置。3 位余 4 码覆盖 −4 ~ 3，0 的编码是 100；4 位余 8 码覆盖 −8 ~ 7。</p>
+    <div class="formula">3 位余 4：−4→000，−1→011，0→100，1→101，3→111</div>
+    <h3>5. 浮点数与规格化</h3>
+    <p>浮点表示由三部分组成：<b>符号位 sign bit、尾数域 mantissa、指数域 exponent</b>。规格化形式要求尾数从最左侧的 1 开始填充（normalized form）。</p>
+    <div class="formula">6 = 110<sub>2</sub> = 1.10<sub>2</sub> × 2<sup>2</sup>；&nbsp; 5/32 = 0.00101<sub>2</sub> = 1.01<sub>2</sub> × 2<sup>−3</sup></div>
+    <p>编码步骤：先写成规格化二进制；符号位看正负；指数域用<b>余码</b>存实际指数；尾数域存小数点后的位（按题目给定位数补 0）。解码则反向做。</p>
+    <h3>6. 奇偶校验（Parity bit）</h3>
+    <ul>
+      <li><b>Odd parity 奇校验</b>：整套编码中 1 的个数为<b>奇数</b>；若收到偶数个 1，说明出错。</li>
+      <li><b>Even parity 偶校验</b>：整套编码中 1 的个数为<b>偶数</b>；若收到奇数个 1，说明出错。</li>
+      <li>实现方式：在数据位外附加一个 parity bit，使总 1 数满足奇/偶要求。</li>
+    </ul>
+  </section>
+
+  <section class="sec" id="s3">
+    <div class="sec-head"><span class="no">03</span><h2>硬件与机器周期</h2></div>
+    <div class="term-grid">
+      <div class="term"><b>CPU</b><span>Central Processing Unit 中央处理器，负责取指、译码、执行。</span></div>
+      <div class="term"><b>ALU</b><span>Arithmetic Logic Unit 算术逻辑单元，含算术部分和逻辑部分。</span></div>
+      <div class="term"><b>IR</b><span>Instruction Register 指令寄存器，存放当前正在执行的指令。</span></div>
+      <div class="term"><b>PC</b><span>Program Counter 程序计数器，存放下一条要取指令的地址。</span></div>
+      <div class="term"><b>Machine cycle</b><span>机器周期三拍：<b>Fetch 取指 → Decode 译码 → Execute 执行</b>。</span></div>
+      <div class="term"><b>Flip-flop</b><span>触发器，由门电路构成、能存 1 比特的电路；有置 1 输入与置 0 输入，两输入都为 0 时保持原值。</span></div>
+      <div class="term"><b>RAM / ROM</b><span>随机存取存储器（可读可写，易失）/ 只读存储器（非易失）。</span></div>
+      <div class="term"><b>Cache memory</b><span>高速缓冲存储器，位于 CPU 与主存之间，缓解速度差。</span></div>
+    </div>
+    <div class="callout tip"><span class="label">电路输出题</span>读图时把上下输入依次代入每个门（AND 全 1 才 1，OR 有 1 就 1，NOT 取反，XOR 相异为 1），逐级算出输出；题目给“上输入 1、下输入 0”时不要整列照抄，每一门单独算。</div>
+  </section>
+
+  <section class="sec" id="s4">
+    <div class="sec-head"><span class="no">04</span><h2>操作系统、语言与翻译</h2></div>
+    <h3>操作系统（Operating system）</h3>
+    <p>操作系统是控制计算机整体操作的软件，提供存储与检索文件的手段、请求执行程序的接口和执行环境。典型 OS 的四项基本活动：</p>
+    <ul>
+      <li><b>File Manager</b> 文件管理</li>
+      <li><b>Device Driver</b> 设备驱动（设备管理）</li>
+      <li><b>Memory Manager</b> 内存管理</li>
+      <li><b>Process Manager</b> 进程（处理器）管理</li>
+    </ul>
+    <p><b>Program vs Process</b>：程序是存在磁盘上的可执行文件（静态）；进程是正在运行的程序（动态）。</p>
+    <h3>算法表示（Algorithm representation）</h3>
+    <p>四种常用方式：<b>自然语言（natural language）、流程图（flowchart）、伪代码（pseudocode）、源代码（source code / program code）</b>。</p>
+    <h3>高级语言 → 机器语言</h3>
+    <div class="table-wrap"><table class="table">
+      <tr><th>术语</th><th>英文全称</th><th>作用</th></tr>
+      <tr><td>汇编语言</td><td>Assembly language</td><td>用助记符表示机器指令</td></tr>
+      <tr><td>汇编器</td><td>Assembler</td><td>把汇编语言程序翻译成机器语言</td></tr>
+      <tr><td>编译器</td><td>Compiler</td><td>把高级语言源程序整体翻译成机器语言目标程序</td></tr>
+    </table></div>
+    <p><b>翻译过程（translation process）三步</b>：<b>lexical analysis 词法分析 → parsing 语法分析 → code generation 代码生成</b>。</p>
+    <p><b>Object / Class</b>：对象是包含数据和过程的程序单元；类是创建对象的模板。</p>
+    <p><b>可计算函数 / 不可计算函数</b>：存在算法能解决的问题对应可计算函数；图灵机、Church-Turing 论题用于讨论“可计算”的边界。</p>
+  </section>
+
+  <section class="sec" id="s5">
+    <div class="sec-head"><span class="no">05</span><h2>软件工程：过程、耦合、内聚、测试、复杂度</h2></div>
+    <h3>软件工程与生命周期</h3>
+    <p><b>Software engineering</b>：寻求指导大型复杂软件系统开发原则的计算机科学分支。传统<b>软件生命周期（software life cycle）</b>四阶段：<b>Requirements analysis 需求分析 → Design 设计 → Implementation 实现 → Testing 测试</b>。</p>
+    <p><b>Waterfall model 瀑布模型</b>：开发过程只允许单方向流动。清单里列的软件过程模型有：Waterfall、Incremental（增量）、Iteration（迭代）、RUP（统一过程）、Prototyping（原型）、Open-source（开源）、XP（极限编程）。</p>
+    <h3>耦合与内聚（高频）</h3>
+    <div class="table-wrap"><table class="table">
+      <tr><th>概念</th><th>含义</th><th>目标</th></tr>
+      <tr><td><b>Coupling 耦合</b></td><td>模块之间的依赖/联系程度；分控制耦合 control coupling、数据耦合 data coupling 等</td><td>越低越好（minimize linkage，maximize independence）</td></tr>
+      <tr><td><b>Cohesion 内聚</b></td><td>一个模块内部各成分的关联程度；分逻辑内聚 logical cohesion、功能内聚 functional cohesion 等</td><td>越高越好（尤其功能内聚）</td></tr>
+    </table></div>
+    <h3>软件测试</h3>
+    <ul>
+      <li><b>Glass-box testing 白盒测试</b>：测试人员知道软件内部结构，依据内部逻辑设计测试（看源代码）。</li>
+      <li><b>Black-box testing 黑盒测试</b>：不依赖内部组成知识，站在用户角度，只关心准确性与及时性。</li>
+    </ul>
+    <h3>算法复杂度与可解性</h3>
+    <div class="table-wrap"><table class="table">
+      <tr><th>算法</th><th>时间复杂度</th><th>说明</th></tr>
+      <tr><td>Binary search 二分查找</td><td><b>O(log₂ n)</b></td><td>要求有序表，每次砍一半</td></tr>
+      <tr><td>Sequential search 顺序查找</td><td>O(n)</td><td>逐个比较</td></tr>
+      <tr><td>Bubble sort 冒泡排序</td><td>O(n²)</td><td>相邻交换</td></tr>
+    </table></div>
+    <p><b>Polynomial problem（P 问题）</b>：可在多项式时间 O(f(n))（f 为多项式）内求解的问题。<b>NP Problem</b>：可由非确定性算法在多项式时间内求解的问题。清单还提到 <b>public key / private key</b> 公私钥、<b>computable / noncomputable function</b>。</p>
+  </section>
+
+  <section class="sec" id="s6">
+    <div class="sec-head"><span class="no">06</span><h2>数据结构与数据库</h2></div>
+    <div class="term-grid">
+      <div class="term"><b>Stack 栈</b><span>只能在一端插入和删除的列表，<b>后进先出 LIFO</b>。</span></div>
+      <div class="term"><b>Queue 队列</b><span>队尾插入、队头删除，<b>先进先出 FIFO</b>。</span></div>
+      <div class="term"><b>Array 同构数组</b><span>所有项类型都相同的数据块。</span></div>
+      <div class="term"><b>Aggregate 异构聚合</b><span>数据项类型或大小可以不同的数据块（如结构体）。</span></div>
+      <div class="term"><b>Binary tree 二叉树</b><span>每个结点至多两个孩子的树；<b>depth of the tree</b> 是从根到叶最长路径上的结点个数。</span></div>
+      <div class="term"><b>Ordered binary tree 二叉排序树</b><span>左子树键值 &lt; 根 &lt; 右子树键值的二叉树，中序遍历得到有序序列。</span></div>
+    </div>
+    <h3>二叉排序树怎么画</h3>
+    <p>按给定列表顺序依次插入：从根开始，比当前结点小往左走、大往右走，走到空位放下。画完后检查中序遍历是否递增。建树时取中点作根可以得到较平衡的树（清单要求用 <code>round((第一个下标+最后下标)/2)</code> 选中间元素）。</p>
+    <h3>散列表（Hash Table）</h3>
+    <p>用哈希函数把关键字映射到表下标；冲突时<b>线性探测（linear probing）</b>：若位置被占，就依次探测下一个格子（到表尾绕回表头），直到找到空位。删除时通常要做标记，避免破坏探测链。</p>
+    <h3>数据库</h3>
+    <ul>
+      <li><b>Database model</b>：数据库的概念视图，主要有 <b>relational database model 关系模型</b> 与 <b>object-oriented database model 面向对象模型</b>。</li>
+      <li><b>Operations to manipulate tuples</b>：对元组的操作（插入、删除、更新、选择、投影、连接等）。</li>
+      <li>SQL 示例：<code>SELECT Emp1Id, Dept FROM Assignment, Job WHERE Assignment.JobId = Job.JobId AND Assignment.TermDate = '*'</code>——从两表按 JobId 连接，筛选 TermDate 为空（*）的记录，输出员工号与部门；会解释每个子句即可。</li>
+    </ul>
+  </section>
+
+  <section class="sec" id="s7">
+    <div class="sec-head"><span class="no">07</span><h2>网络、互联网分层与安全</h2></div>
+    <h3>地址与网络分类</h3>
+    <ul>
+      <li><b>IPv4</b>：32 位 = <b>4 字节</b>，点分十进制表示。<b>IPv6</b>：128 位 = <b>16 字节</b>。</li>
+      <li>按覆盖范围：<b>PAN</b> 个域网、<b>LAN</b> 局域网、<b>MAN</b> 城域网、<b>WAN</b> 广域网。</li>
+      <li><b>Network topology</b>：总线型 bus（所有机器接到一条公共通信线）、星型 star（以一台中心机器为焦点连接其余机器）等。</li>
+    </ul>
+    <h3>互联网软件分层（四层）与连接设备</h3>
+    <div class="table-wrap"><table class="table">
+      <tr><th>设备</th><th>功能</th><th>所在层（课程四层模型）</th></tr>
+      <tr><td>Repeater 中继器</td><td>放大/转发信号，延伸网络距离</td><td>链路层 link layer</td></tr>
+      <tr><td>Bridge 网桥</td><td>连接两个兼容网络</td><td>链路层 link layer</td></tr>
+      <tr><td>Switch 交换机</td><td>连接多个兼容网络</td><td>链路层 link layer</td></tr>
+      <tr><td>Router 路由器</td><td>连接不兼容网络，形成网络之间的网络（互联网）</td><td>网络层 network layer</td></tr>
+    </table></div>
+    <p><b>Internet software layers</b>：<b>Link 链路层 → Network 网络层 → Transport 传输层 → Application 应用层</b>。</p>
+    <h3>URL 的四个组成部分</h3>
+    <div class="formula">http://lifeforms.com/animals/moviestars/kermit.html</div>
+    <ol>
+      <li><b>协议 protocol</b>：<code>http://</code>，与服务器通信所用的规则；</li>
+      <li><b>助记地址 mnemonic address</b>：<code>lifeforms.com</code>，包含服务器的机器地址（域名）；</li>
+      <li><b>目录路径 directory path</b>：<code>/animals/moviestars/</code>，服务器定位文档所在目录；</li>
+      <li><b>文档名 document name</b>：<code>kermit.html</code>。</li>
+    </ol>
+    <h3>安全防护措施</h3>
+    <p>抵御攻击的常见手段：<b>Firewalls 防火墙、spam filters 垃圾邮件过滤、proxy servers 代理服务器、antivirus software 杀毒软件</b>；加密相关概念有 <b>public key / private key</b> 公钥/私钥、<b>protocols</b> 协议等。</p>
+  </section>
+
+  <section class="sec" id="s8">
+    <div class="sec-head"><span class="no">08</span><h2>必背缩写表与样题模板</h2></div>
+    <h3>缩写全称（写出缩写全称题会从里面抽）</h3>
+    <div class="table-wrap"><table class="table">
+      <tr><th>缩写</th><th>英文全称</th><th>中文</th></tr>
+      <tr><td>ROM</td><td>Read-Only Memory</td><td>只读存储器</td></tr>
+      <tr><td>RAM</td><td>Random Access Memory</td><td>随机存取存储器</td></tr>
+      <tr><td>DRAM</td><td>Dynamic Random Access Memory</td><td>动态随机存取存储器</td></tr>
+      <tr><td>CPU</td><td>Central Processing Unit</td><td>中央处理器</td></tr>
+      <tr><td>ALU</td><td>Arithmetic Logic Unit</td><td>算术逻辑单元</td></tr>
+      <tr><td>VLSI</td><td>Very Large Scale Integration</td><td>超大规模集成电路</td></tr>
+      <tr><td>IR / PC</td><td>Instruction Register / Program Counter</td><td>指令寄存器 / 程序计数器</td></tr>
+      <tr><td>PAN / LAN / MAN / WAN</td><td>Personal / Local / Metropolitan / Wide Area Network</td><td>个域网 / 局域网 / 城域网 / 广域网</td></tr>
+      <tr><td>TCP / IP</td><td>Transmission Control Protocol / Internet Protocol</td><td>传输控制协议 / 互联网协议</td></tr>
+      <tr><td>HTTP / FTP</td><td>HyperText Transfer Protocol / File Transfer Protocol</td><td>超文本传输协议 / 文件传输协议</td></tr>
+      <tr><td>HTML</td><td>HyperText Markup Language</td><td>超文本标记语言</td></tr>
+      <tr><td>URL</td><td>Uniform Resource Locator</td><td>统一资源定位符</td></tr>
+      <tr><td>DNS</td><td>Domain Name System</td><td>域名系统</td></tr>
+      <tr><td>DBMS</td><td>Database Management System</td><td>数据库管理系统</td></tr>
+      <tr><td>AP / ISP</td><td>Access Point / Internet Service Provider</td><td>接入点 / 互联网服务提供商</td></tr>
+      <tr><td>P2P / C/S / B/S</td><td>Peer-to-Peer / Client-Server / Browser-Server</td><td>对等模型 / 客户机-服务器 / 浏览器-服务器</td></tr>
+    </table></div>
+    <h3>设计题 1：二分查找 C 语言代码</h3>
+    <pre><code>int binarySearch(int list[], int n, int target) {
+    int low = 0, high = n - 1;
+    while (low &lt;= high) {
+        int mid = (low + high) / 2;
+        if (list[mid] == target) return mid;
+        if (list[mid] &lt; target) low = mid + 1;
+        else high = mid - 1;
+    }
+    return -1;
+}</code></pre>
+    <p>要点：前提是<b>有序表（升序）</b>；每次比较中间元素；循环条件 <code>low &lt;= high</code>；找不到返回 −1；时间复杂度 <b>O(log₂ n)</b>，空间 O(1)。降序表把比较方向反过来即可。</p>
+    <h3>设计题 2：图灵机计算过程</h3>
+    <p>老师清单 Table 1 是“二进制加 1”的图灵机：状态 START / ADD / CARRY / OVERFLOW / RETURN / HALT；每步读当前格内容，按表写入新值、按方向移动读写头、进入新状态。</p>
+    <div class="callout tip"><span class="label">答题格式</span>样题要求算 (001)<sub>2</sub> + (1)<sub>2</sub>：把 001 写在带上、读写头指向最低位，逐步写出“当前状态 / 当前格 / 写入 / 移动 / 新状态”，直到 HALT；最后带上读数为 (010)<sub>2</sub> = 2。书写时一步一行，不要跳步，HALT 那一步也要写。进位到新格时按 OVERFLOW → RETURN 规则处理前导 1。</div>
+    <h3>样题答案速查（选择 + 填空）</h3>
+    <div class="table-wrap"><table class="table">
+      <tr><th>选择题</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th></tr>
+      <tr><td>答案</td><td>B</td><td>B</td><td>C</td><td>C</td><td>C</td><td>A</td><td>A</td><td>D</td><td>B</td><td>A</td></tr>
+    </table></div>
+    <p>填空：1 (1) flowchart (2) source code；(3) glass-box (4) black-box；(5) maximize；(6) fetch (7) decode (8) execute；(9) implementation (10) testing。样题具体选项以你手里的 PDF/docx 为准，刷题区已按这些点出题。</p>
+  </section>
+
+  <div class="related">
+    <b>还想看更多？</b> 站内已有整本书的双语精读：<a href="../../cs/">计算机科学概论 · 双语精读 →</a>；本地原始资料在 <code>E:/workbuddy/期末复习/大一上/03_计算机科学概论/</code>。
+  </div>
+</section>
+
+<section id="tab-quiz" hidden>
+  <div id="quizApp" aria-live="polite"></div>
+</section>
+
+<footer class="site">
+  <span>期末复习 · 计算机科学概论 · 2026-2027(1)</span>
+  <span><a href="../">期末复习总览</a> · <a href="../../">课程精读</a></span>
+</footer>
+</main>
+
+<script>
+window.REVIEW_KEY = 'cs';
+window.REVIEW_QUIZ = [
+  { id:'cs01', type:'single', tag:'数据表示', q:'IPv6 地址占多少字节（bytes）？', opts:['6','16','26','4'], answer:1, explain:'IPv6 是 128 位 = 16 字节；IPv4 是 32 位 = 4 字节。' },
+  { id:'cs02', type:'single', tag:'补码', q:'8 位二进制补码表示 −12 是（ ）', opts:['11111000','11110100','00001100','10001100'], answer:1, explain:'12 = 0000 1100，按位取反得 1111 0011，加 1 得 1111 0100。' },
+  { id:'cs03', type:'single', tag:'进制转换', q:'(11000100101)<sub>2</sub> =（ ）<sub>16</sub>', opts:['C45','1573','625','3045'], answer:2, explain:'从右往左每 4 位一组：0110 0010 0101 = 6 2 5，即 (625)<sub>16</sub>。' },
+  { id:'cs04', type:'single', tag:'复杂度', q:'二分查找（binary search）的时间复杂度是（ ）', opts:['O(n)','O(n log₂ n)','O(log₂ n)','O(n²)'], answer:2, explain:'每次把待查区间缩小一半，所以是 O(log₂ n)；前提是表已有序。' },
+  { id:'cs05', type:'single', tag:'浮点数', q:'5/32 的二进制表示是（ ）', opts:['0.00100','0.0101','0.00101','10.00101'], answer:2, explain:'5/32 = 1/8 + 1/32 = 2⁻³ + 2⁻⁵ = 0.00101₂，规格化为 1.01₂ × 2⁻³。' },
+  { id:'cs06', type:'single', tag:'软件测试', q:'Glass-box testing（白盒测试）主要测试的是（ ）', opts:['源代码 / 内部逻辑','从用户角度看到的界面','数据库','网络设备'], answer:0, explain:'白盒测试知道软件内部结构，依据源代码与内部逻辑设计测试；黑盒测试才站在用户角度。' },
+  { id:'cs07', type:'single', tag:'数据结构', q:'A stack is a storage organization in which objects are in（ ）fashion.', opts:['Last-in-first-out','First-in-first-out','Last-in-last-out','Above all'], answer:0, explain:'栈是后进先出 LIFO；队列是先进先出 FIFO。' },
+  { id:'cs08', type:'single', tag:'进制转换', q:'(2AC)<sub>16</sub> =（ ）<sub>8</sub>', opts:['684','254','654','1254'], answer:3, explain:'2AC₁₆ = 2×256 + 10×16 + 12 = 684；转为八进制：684 = 1×512 + 2×64 + 5×8 + 4 = 1254₈。' },
+  { id:'cs09', type:'single', tag:'校验', q:'Odd parity（奇校验）要求被编码的位模式中 1 的个数是（ ）', opts:['偶数','奇数','质数','浮点数'], answer:1, explain:'Odd parity 让每个码字含奇数个 1；若收到偶数个 1 就判定出错。' },
+  { id:'cs10', type:'single', tag:'语言翻译', q:'（ ）把高级语言源程序翻译成机器语言目标程序。', opts:['Compiler 编译器','Operating system 操作系统','Database 数据库','Assembler 汇编器'], answer:0, explain:'编译器负责高级语言 → 机器语言；汇编器负责汇编语言 → 机器语言。' },
+  { id:'cs11', type:'fill', tag:'数据表示', q:'1 Byte = ____ bits。', accept:['8','八'], explain:'1 字节 = 8 位。' },
+  { id:'cs12', type:'fill', tag:'数据表示', q:'1 KB = ____ 字节（填十进制数字）。', accept:['1024','2^10','2¹⁰'], explain:'KB/MB/GB/TB/PB 分别对应 2¹⁰、2²⁰、2³⁰、2⁴⁰、2⁵⁰ 字节。' },
+  { id:'cs13', type:'fill', tag:'算法表示', q:'Four commonly used methods of algorithm representation: natural language, ______, pseudocode and source code.', accept:['flowchart','flow chart','流程图'], explain:'四种算法表示法：自然语言、流程图、伪代码、源代码。' },
+  { id:'cs14', type:'fill', tag:'软件测试', q:'Software testing is divided into glass-box testing and ______ testing.', accept:['black-box','black box','blackbox'], explain:'白盒测试与黑盒测试。' },
+  { id:'cs15', type:'fill', tag:'软件工程', q:'Coupling: designing a modular system should be to ______ independence among modules.（填英文动词，意为“最大化”）', accept:['maximize','maximise','increase'], explain:'耦合要尽量小，模块独立性要尽量大（maximize independence / minimize linkage）。' },
+  { id:'cs16', type:'fill', tag:'机器周期', q:'Machine cycle include fetch, ______ and execute.', accept:['decode','decoding'], explain:'机器周期：取指令 fetch → 译码 decode → 执行 execute。' },
+  { id:'cs17', type:'fill', tag:'软件工程', q:'The traditional development phases of the software life cycle include requirements analysis, design, implementation and ______.', accept:['testing','test'], explain:'传统生命周期四阶段：需求分析、设计、实现、测试。' },
+  { id:'cs18', type:'fill', tag:'网络', q:'IPv4 地址是 32 位，等于 ____ 个字节。', accept:['4','四'], explain:'32 ÷ 8 = 4 字节；IPv6 是 128 位 = 16 字节。' },
+  { id:'cs19', type:'fill', tag:'数据结构', q:'The number of nodes on the longest path from the root to a leaf is called the ______ of the tree.', accept:['depth','深度'], explain:'树的深度 depth：根到叶最长路径上的结点个数。' },
+  { id:'cs20', type:'fill', tag:'网络', q:'Internet software layers: link, network, transport and ______.', accept:['application','应用层'], explain:'互联网软件四层：链路层、网络层、传输层、应用层。' },
+  { id:'cs21', type:'single', tag:'网络', q:'按课程四层模型，路由器（Router）属于（ ）', opts:['链路层 link layer','网络层 network layer','传输层 transport layer','应用层 application layer'], answer:1, explain:'中继器/网桥/交换机在链路层；路由器连接不兼容网络，工作在网络层。' },
+  { id:'cs22', type:'multi', tag:'语言翻译', q:'翻译过程（translation process）包括哪三项活动？', opts:['Lexical analysis 词法分析','Parsing 语法分析','Code generation 代码生成','Requirements analysis 需求分析'], answer:[0,1,2], explain:'翻译三步：词法分析、语法分析、代码生成。需求分析属于软件生命周期。' },
+  { id:'cs23', type:'judge', tag:'操作系统', q:'程序（program）是存在磁盘上的可执行文件，进程（process）是正在运行的程序。', answer:true, explain:'程序是静态的可执行文件；进程是程序的一次动态执行过程。' },
+  { id:'cs24', type:'short', tag:'软件测试', q:'简述白盒测试（glass-box testing）与黑盒测试（black-box testing）的区别。', ref:'白盒测试：测试人员知道软件内部结构，依据内部逻辑与源代码设计测试用例；黑盒测试：不依赖软件内部组成知识，站在用户角度，只关心软件输出在准确性与及时性方面是否正确，不关心内部如何实现。', explain:'答题时各自写出“是否知道内部结构”和“关注点”两个对比维度即可。' },
+  { id:'cs25', type:'short', tag:'算法', q:'写出二分查找的基本思路、前提条件和时间复杂度。', ref:'前提：待查列表必须有序（升序/降序）。思路：用 low、high 标记区间，每次取中点 mid，比较 list[mid] 与目标：相等返回下标；小于目标则把 low 移到 mid+1；大于目标则把 high 移到 mid−1；当 low>high 时结束并返回 −1。每次区间减半，时间复杂度 O(log₂ n)，空间 O(1)。', explain:'设计题还会要求手写 C 代码，模板见学习内容第 8 节。' },
+  { id:'cs26', type:'short', tag:'数据库', q:'数据库模型主要有哪两类？并各用一句话说明。', ref:'关系数据库模型（relational database model）：用二维表（关系）及元组/属性表示数据；面向对象数据库模型（object-oriented database model）：用对象、类、封装、继承等面向对象概念组织数据。', explain:'清单还提到 Operations to manipulate tuples（插入、删除、更新、选择、投影、连接等）。' }
+];
+</script>
+<script src="../assets/review.js?v=20261221a"></script>
+<script src="../../assets/ai-assistant.js?v=20261221a" defer></script>
+</body>
+</html>

@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#faf9f6">
+<title>高等数学A1 · 期末复习 | 课程精读</title>
+<meta name="description" content="高等数学A1 期末复习：题型分值、第1—6章公式与题型速记、定积分应用，以及在线刷题。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2324483e'/%3E%3Ctext x='32' y='46' font-family='Georgia,serif' font-size='34' font-weight='700' fill='%23ffffff' text-anchor='middle'%3E%E8%AF%BB%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/review.css?v=20261221a">
+<link rel="stylesheet" href="../../assets/ai-assistant.css?v=20261221a">
+</head>
+<body data-key="math">
+<div class="topbar"><div class="topbar-in">
+  <div class="crumb"><a href="../../">课程精读</a> / <a href="../">期末复习</a> / 高等数学A1</div>
+  <div class="tagline">FINAL REVIEW · MATH</div>
+</div></div>
+
+<main class="wrap narrow">
+<a class="backlink" href="../">← 返回期末复习总览</a>
+<header class="hero subject">
+  <p class="kicker">FINAL REVIEW · 高等数学A1</p>
+  <h1>高等数学A1<small>依据 2023-2024 A 卷题型、第 1–5 章题库与 2019-2020 评分标准整理</small></h1>
+  <p class="lede">高数考的是“题型识别 + 步骤完整”。先把五类计算题的固定套路跑顺，再补定积分应用与证明题。下面公式用文字排版，具体符号以教材为准。</p>
+  <div class="meta">
+    <span class="pill accent">120 分钟闭卷</span>
+    <span class="pill">填空 15 + 选择 15 + 计算 49 + 解答 21</span>
+    <span class="pill">学习 7 节</span>
+    <span class="pill">刷题 25 题</span>
+  </div>
+</header>
+
+<div class="switch" role="tablist" aria-label="学习与刷题切换">
+  <button data-tab="learn" class="on" role="tab" aria-selected="true">学习内容</button>
+  <button data-tab="quiz" role="tab" aria-selected="false">刷题练习<em>25</em></button>
+</div>
+
+<section id="tab-learn">
+  <div class="toc">
+    <a href="#s1"><b>01</b>卷面结构</a>
+    <a href="#s2"><b>02</b>函数与极限</a>
+    <a href="#s3"><b>03</b>导数与微分</a>
+    <a href="#s4"><b>04</b>中值定理与应用</a>
+    <a href="#s5"><b>05</b>不定积分</a>
+    <a href="#s6"><b>06</b>定积分与反常积分</a>
+    <a href="#s7"><b>07</b>定积分应用与证明题</a>
+  </div>
+
+  <section class="sec" id="s1">
+    <div class="sec-head"><span class="no">01</span><h2>卷面结构（参考 2023-2024 A 卷）</h2></div>
+    <div class="table-wrap"><table class="table">
+      <tr><th>题型</th><th>题量 × 分值</th><th>合计</th><th>常见内容</th></tr>
+      <tr><td>一、填空题</td><td>5 × 3 分</td><td>15</td><td>极限、可导与可微关系、微分、不定积分、变限积分极限</td></tr>
+      <tr><td>二、单项选择题</td><td>5 × 3 分</td><td>15</td><td>等价无穷小、极值/拐点、变限积分求导、广义积分收敛</td></tr>
+      <tr><td>三、计算题</td><td>7 × 7 分</td><td>49</td><td>极限 2 题、隐函数/参数方程求导、分部积分、定积分、反常积分</td></tr>
+      <tr><td>四、解答题</td><td>3 × 7 分</td><td>21</td><td>拐点、旋转体体积、中值定理证明根的唯一性</td></tr>
+    </table></div>
+    <div class="callout warn"><span class="label">缺口</span>本地题库只有第 1–5 章（第 5 章“定积分”不含定积分应用），第 6 章定积分应用与证明题需用本节第 7 部分补；2019-2020 只有评分标准没有试卷，2024 以后真题待补。</div>
+  </section>
+
+  <section class="sec" id="s2">
+    <div class="sec-head"><span class="no">02</span><h2>第 1 章 函数与极限</h2></div>
+    <h3>两个重要极限</h3>
+    <div class="formula">lim<sub>x→0</sub> (sin x)/x = 1&nbsp;&nbsp;&nbsp;&nbsp;lim<sub>x→∞</sub> (1 + 1/x)<sup>x</sup> = e&nbsp;&nbsp;&nbsp;&nbsp;lim<sub>x→0</sub> (1 + x)<sup>1/x</sup> = e</div>
+    <h3>等价无穷小（x→0）</h3>
+    <div class="table-wrap"><table class="table">
+      <tr><td>sin x ~ x</td><td>tan x ~ x</td><td>arcsin x ~ x</td><td>arctan x ~ x</td></tr>
+      <tr><td>1 − cos x ~ x²/2</td><td>e<sup>x</sup> − 1 ~ x</td><td>ln(1 + x) ~ x</td><td>(1 + x)<sup>α</sup> − 1 ~ αx</td></tr>
+    </table></div>
+    <p><b>用法</b>：只对乘除因子直接替换；加减项替换前先确认不抵消成 0，否则用泰勒展开到同阶。</p>
+    <h3>求极限顺序</h3>
+    <ol>
+      <li>先代入，判断类型（0/0、∞/∞、∞−∞、0·∞、1<sup>∞</sup>、0<sup>0</sup>、∞<sup>0</sup>）。</li>
+      <li>0/0 或 ∞/∞：等价无穷小 / 因式分解 / 有理化 / 洛必达 / 泰勒。</li>
+      <li>1<sup>∞</sup>：凑 (1 + u)<sup>1/u</sup> → e；或写成 e<sup>lim v·ln u</sup>。</li>
+      <li>∞−∞：通分或有理化；根式差可分子有理化。</li>
+      <li>分段点：分别算左极限与右极限，相等才存在。</li>
+    </ol>
+    <h3>连续与间断</h3>
+    <ul>
+      <li>连续：lim<sub>x→x₀</sub> f(x) = f(x₀)。</li>
+      <li>间断点分类：可去（左右极限存在且相等，但函数值不等或没定义）、跳跃（左右极限存在不等）、无穷、振荡。</li>
+      <li>闭区间连续函数必有最大值、最小值、介值定理、零点定理（证明根存在时用）。</li>
+    </ul>
+  </section>
+
+  <section class="sec" id="s3">
+    <div class="sec-head"><span class="no">03</span><h2>第 2 章 导数与微分</h2></div>
+    <div class="formula">(x<sup>n</sup>)′ = nx<sup>n−1</sup>&nbsp; (sin x)′ = cos x&nbsp; (cos x)′ = −sin x&nbsp; (e<sup>x</sup>)′ = e<sup>x</sup>&nbsp; (ln x)′ = 1/x</div>
+    <div class="formula">(uv)′ = u′v + uv′&nbsp;&nbsp;&nbsp;(u/v)′ = (u′v − uv′)/v²</div>
+    <div class="formula">(arcsin x)′ = 1/√(1−x²)&nbsp;&nbsp;(arctan x)′ = 1/(1+x²)&nbsp;&nbsp;(tan x)′ = sec²x</div>
+    <div class="formula">复合：{f(g(x))}′ = f′(g(x))·g′(x)&nbsp;&nbsp;&nbsp;（链式法则）</div>
+    <ul>
+      <li><b>可导与连续</b>：可导 ⇒ 连续，反向不成立（如 |x| 在 0 连续不可导）；<b>可导 ⇔ 可微</b>（一元函数）。</li>
+      <li><b>隐函数求导</b>：方程两边对 x 求导，把 y 看作 x 的函数，解出 y′；求二阶导时把 y′ 代回。</li>
+      <li><b>参数方程</b> x=φ(t), y=ψ(t)：dy/dx = ψ′(t)/φ′(t)；二阶导 d²y/dx² = (d/dt)(y′)/φ′(t)。</li>
+      <li><b>幂指函数</b> y=u<sup>v</sup>：取对数 ln y = v ln u 再求导。</li>
+      <li>微分 dy = f′(x) dx；近似计算 f(x₀+Δx) ≈ f(x₀) + f′(x₀)Δx。</li>
+    </ul>
+  </section>
+
+  <section class="sec" id="s4">
+    <div class="sec-head"><span class="no">04</span><h2>第 3 章 微分中值定理与导数应用</h2></div>
+    <h3>三大中值定理</h3>
+    <ul>
+      <li><b>罗尔定理</b>：f 在 [a,b] 连续、(a,b) 可导、f(a)=f(b) ⇒ 存在 ξ∈(a,b) 使 f′(ξ)=0。</li>
+      <li><b>拉格朗日中值定理</b>：f(b)−f(a) = f′(ξ)(b−a)。</li>
+      <li><b>柯西中值定理</b>：(f(b)−f(a))/(g(b)−g(a)) = f′(ξ)/g′(ξ)。</li>
+    </ul>
+    <h3>洛必达法则</h3>
+    <p>仅用于 0/0 或 ∞/∞：lim f(x)/g(x) = lim f′(x)/g′(x)，每次求导后先化简、再判断型；若极限仍是未定型可继续，但对 0·∞、∞−∞ 要先化成分式或通分。</p>
+    <h3>单调性、极值、凹凸性、拐点</h3>
+    <ol>
+      <li>求定义域，求 f′(x)，找驻点 f′(x)=0 和不可导点。</li>
+      <li>用 f′ 符号表判单调区间：f′&gt;0 递增，f′&lt;0 递减；符号由正变负处为极大值，反之为极小值。</li>
+      <li>f″&gt;0 凹（向上弯），f″&lt;0 凸；f″ 变号处（且连续）为拐点，写成坐标 (x₀, f(x₀))。</li>
+    </ol>
+    <div class="callout warn"><span class="label">易错</span>f′(x₀)=0 只是极值的必要条件，不是充分条件（如 y=x³ 在 x=0 处 f′=0 但不是极值）；f″(x₀)=0 也不一定是拐点，必须看两侧 f″ 是否变号。</div>
+    <p><b>证明不等式/根的唯一性</b>：移项构造辅助函数 → 求导判单调 → 用零点定理证存在性，用单调性证唯一性。常见套路：设 g(x)=f(x)−x−1，g(0)g(1)&lt;0 得存在；g′(x)=f′(x)−1≠0 得至多一个根。</p>
+  </section>
+
+  <section class="sec" id="s5">
+    <div class="sec-head"><span class="no">05</span><h2>第 4 章 不定积分</h2></div>
+    <div class="table-wrap"><table class="table">
+      <tr><th>类型</th><th>公式</th></tr>
+      <tr><td>幂函数</td><td>∫ x<sup>a</sup> dx = x<sup>a+1</sup>/(a+1) + C (a≠−1)；∫ (1/x) dx = ln|x| + C</td></tr>
+      <tr><td>指数</td><td>∫ e<sup>x</sup> dx = e<sup>x</sup> + C；∫ a<sup>x</sup> dx = a<sup>x</sup>/ln a + C</td></tr>
+      <tr><td>三角</td><td>∫ sin x dx = −cos x + C；∫ cos x dx = sin x + C；∫ sec²x dx = tan x + C</td></tr>
+      <tr><td>其他</td><td>∫ 1/(1+x²) dx = arctan x + C；∫ 1/√(1−x²) dx = arcsin x + C</td></tr>
+    </table></div>
+    <h3>三大方法</h3>
+    <ol>
+      <li><b>第一类换元（凑微分）</b>：∫ f(φ(x))φ′(x) dx = ∫ f(u) du；常见凑法 e<sup>x</sup>dx=d(e<sup>x</sup>)、dx/x=d(ln x)、(1/x²)dx=d(−1/x)。</li>
+      <li><b>第二类换元</b>：含 √(a²−x²) 令 x=a sin t；含 √(a²+x²) 令 x=a tan t；含 √(x²−a²) 令 x=a sec t。</li>
+      <li><b>分部积分</b>：∫ u dv = uv − ∫ v du。选 u 顺序：反三角、对数、幂、三角、指数（“反对幂指三”，前者作 u）。</li>
+    </ol>
+    <div class="formula">∫ x e<sup>x</sup> dx = x e<sup>x</sup> − ∫ e<sup>x</sup> dx = (x − 1)e<sup>x</sup> + C</div>
+    <p>有理函数拆分：真分式先部分分式分解（待定系数）；假分式先做多项式除法。</p>
+  </section>
+
+  <section class="sec" id="s6">
+    <div class="sec-head"><span class="no">06</span><h2>第 5 章 定积分与反常积分</h2></div>
+    <div class="formula"><b>牛顿-莱布尼茨公式</b>：∫<sub>a</sub><sup>b</sup> f(x) dx = F(b) − F(a)，其中 F′(x) = f(x)</div>
+    <ul>
+      <li><b>变限积分求导</b>：d/dx ∫<sub>a</sub><sup>x</sup> f(t) dt = f(x)；若上限是 φ(x)，则乘 φ′(x)；下限是函数则带负号。</li>
+      <li><b>定积分换元</b>：换元必换限，上限对上限、下限对下限；换回原变量则不换限。</li>
+      <li><b>分部积分</b>：∫<sub>a</sub><sup>b</sup> u dv = [uv]<sub>a</sub><sup>b</sup> − ∫<sub>a</sub><sup>b</sup> v du。</li>
+      <li><b>对称区间</b>：奇函数在 [−a,a] 的积分为 0；偶函数为 2∫<sub>0</sub><sup>a</sup>。</li>
+      <li><b>定积分性质</b>：区间可加性、保号性、估值定理、积分中值定理。</li>
+    </ul>
+    <h3>反常积分敛散性（p 积分结论）</h3>
+    <div class="formula">∫<sub>1</sub><sup>+∞</sup> dx/x<sup>p</sup>：p&gt;1 收敛，p≤1 发散；&nbsp;&nbsp;∫<sub>0</sub><sup>1</sup> dx/x<sup>p</sup>：p&lt;1 收敛，p≥1 发散</div>
+    <div class="formula">∫<sub>0</sub><sup>+∞</sup> e<sup>−x</sup> dx = 1；&nbsp;&nbsp;∫<sub>1</sub><sup>+∞</sup> dx/x² = 1；&nbsp;&nbsp;∫<sub>1</sub><sup>+∞</sup> dx/√x 发散</div>
+    <p>计算反常积分：先求原函数，再用极限代入：∫<sub>a</sub><sup>+∞</sup> f = lim<sub>b→+∞</sub> F(b) − F(a)。</p>
+  </section>
+
+  <section class="sec" id="s7">
+    <div class="sec-head"><span class="no">07</span><h2>第 6 章 定积分应用与证明题模板</h2></div>
+    <h3>平面图形面积</h3>
+    <div class="formula">S = ∫<sub>a</sub><sup>b</sup> [上曲线 f(x) − 下曲线 g(x)] dx&nbsp;&nbsp;或&nbsp;&nbsp;S = ∫<sub>c</sub><sup>d</sup> [右曲线 − 左曲线] dy</div>
+    <p>先求交点定上下限，再判断谁在上。例：y=x² 与 y=x 围成面积 = ∫<sub>0</sub><sup>1</sup>(x−x²)dx = 1/2−1/3 = 1/6。</p>
+    <h3>旋转体体积</h3>
+    <div class="formula">绕 x 轴：V<sub>x</sub> = π∫<sub>a</sub><sup>b</sup> [f(x)]² dx&nbsp;&nbsp;&nbsp;&nbsp;绕 y 轴（柱壳）：V<sub>y</sub> = 2π∫<sub>a</sub><sup>b</sup> x·f(x) dx</div>
+    <p>若是两曲线之间绕 x 轴：V = π∫<sub>a</sub><sup>b</sup> (f² − g²) dx（ washer 法）。例：y=√x 在 [0,1] 绕 x 轴：V = π∫<sub>0</sub><sup>1</sup> x dx = π/2。</p>
+    <h3>证明题：根的存在与唯一</h3>
+    <ol>
+      <li><b>存在性</b>：构造 g(x)=f(x)−(1−x) 等辅助函数 → 验证闭区间连续 → 算端点乘积 g(a)·g(b)&lt;0 → 由零点定理得至少一根。</li>
+      <li><b>唯一性</b>：求 g′(x)，证明 g′&gt;0 或 g′&lt;0（单调）→ 至多一根 → 结合存在性得恰有一根。</li>
+      <li>见到“至少有一个 ξ 使 f′(ξ)=…”，优先想罗尔定理或拉格朗日中值定理，构造辅助函数后验三个条件。</li>
+    </ol>
+    <div class="callout tip"><span class="label">刷题顺序</span>本地题库 5 章（含解析）→ 2023-2024 A 卷限时 120 分钟 → 2019-2020 评分标准对照给分点检查书写 → 回看错题。</div>
+  </section>
+
+  <div class="related">
+    <b>站内精读：</b><a href="../../math/">高等数学 · 慢读（逐章 + 16 题精解）→</a>；本地资料在 <code>E:/workbuddy/期末复习/大一上/01_高等数学A1/</code>。
+  </div>
+</section>
+
+<section id="tab-quiz" hidden>
+  <div id="quizApp" aria-live="polite"></div>
+</section>
+
+<footer class="site">
+  <span>期末复习 · 高等数学A1</span>
+  <span><a href="../">期末复习总览</a> · <a href="../../">课程精读</a></span>
+</footer>
+</main>
+
+<script>
+window.REVIEW_KEY = 'math';
+window.REVIEW_QUIZ = [
+  { id:'ma01', type:'single', tag:'极限', q:'lim<sub>x→0</sub> (sin 3x)/x =（ ）', opts:['0','1','3','1/3'], answer:2, explain:'利用 lim (sin u)/u = 1：sin 3x / x = 3 · sin 3x/(3x) → 3。' },
+  { id:'ma02', type:'single', tag:'极限', q:'lim<sub>x→0</sub> (1 − cos x)/x² =（ ）', opts:['0','1/2','1','2'], answer:1, explain:'等价无穷小 1−cos x ~ x²/2，所以极限为 1/2。' },
+  { id:'ma03', type:'single', tag:'极限', q:'lim<sub>x→∞</sub> (1 + 1/x)<sup>x</sup> =（ ）', opts:['1','e','e²','0'], answer:1, explain:'重要极限：lim(1+1/x)^x = e。' },
+  { id:'ma04', type:'single', tag:'导数', q:'(ln(sin x))′ =（ ）', opts:['1/sin x','cos x / sin x = cot x','tan x','1/(sin x · cos x)'], answer:1, explain:'链式法则：(1/sin x)·cos x = cot x。' },
+  { id:'ma05', type:'single', tag:'不定积分', q:'∫ x e<sup>x</sup> dx =（ ）', opts:['(x − 1)e<sup>x</sup> + C','(x + 1)e<sup>x</sup> + C','x e<sup>x</sup> + C','(x − 1)e<sup>x</sup>'], answer:0, explain:'分部积分：令 u=x, dv=e^x dx，∫x e^x dx = x e^x − ∫e^x dx = (x−1)e^x + C；不定积分别忘 +C。' },
+  { id:'ma06', type:'single', tag:'定积分', q:'∫<sub>0</sub><sup>1</sup> x² dx =（ ）', opts:['1/2','1/3','1','1/4'], answer:1, explain:'[x³/3]₀¹ = 1/3。' },
+  { id:'ma07', type:'single', tag:'反常积分', q:'∫<sub>1</sub><sup>+∞</sup> dx/x² =（ ）', opts:['0','1','2','发散'], answer:1, explain:'∫₁^b x⁻² dx = 1 − 1/b → 1（b→+∞）。p=2&gt;1 收敛。' },
+  { id:'ma08', type:'single', tag:'导数应用', q:'函数 f(x)=x³−3x 的极大值是（ ）', opts:['−2','0','2','3'], answer:2, explain:'f′(x)=3x²−3=3(x−1)(x+1)，驻点 x=±1；x=−1 处 f″=−6&lt;0 为极大值点，f(−1)=−1+3=2。' },
+  { id:'ma09', type:'single', tag:'导数应用', q:'曲线 y=x³ 的拐点是（ ）', opts:['(0, 0)','(1, 1)','(−1, −1)','无拐点'], answer:0, explain:'y″=6x，在 x=0 两侧变号，x=0 时 y=0，拐点为 (0,0)。' },
+  { id:'ma10', type:'single', tag:'变限积分', q:'d/dx ∫<sub>0</sub><sup>x</sup> e<sup>t²</sup> dt =（ ）', opts:['e<sup>x²</sup>','2x e<sup>x²</sup>','e<sup>x</sup>','0'], answer:0, explain:'变上限积分求导直接把上限 x 代入被积函数：e^{x²}。' },
+  { id:'ma11', type:'fill', tag:'极限', q:'lim<sub>x→0</sub> (tan x)/x = ____。', accept:['1','一'], explain:'tan x ~ x，所以极限为 1。' },
+  { id:'ma12', type:'fill', tag:'导数', q:'函数 f(x)=e<sup>2x</sup> 在 x=0 处的导数值 f′(0) = ____。', accept:['2','二'], explain:'f′(x)=2e^{2x}，f′(0)=2。' },
+  { id:'ma13', type:'fill', tag:'定积分', q:'∫<sub>0</sub><sup>1</sup> (2x + 1) dx = ____。', accept:['2','二'], explain:'原函数 x²+x，代入 1 得 2，代入 0 得 0，结果 2。' },
+  { id:'ma14', type:'fill', tag:'极限', q:'lim<sub>x→0</sub> ln(1 + x)/x = ____。', accept:['1','一'], explain:'ln(1+x) ~ x，极限为 1。' },
+  { id:'ma15', type:'fill', tag:'导数', q:'曲线 y = x² 在点 x=1 处的切线斜率是 ____。', accept:['2','二'], explain:'y′=2x，x=1 时斜率为 2。' },
+  { id:'ma16', type:'fill', tag:'定积分', q:'∫<sub>0</sub><sup>π/2</sup> sin x dx = ____。', accept:['1','一'], explain:'[−cos x]₀^{π/2} = 0 − (−1) = 1。' },
+  { id:'ma17', type:'single', tag:'连续与间断', q:'函数 f(x) = (x² − 1)/(x − 1) 在 x=1 处（ ）', opts:['连续','可去间断点','跳跃间断点','无穷间断点'], answer:1, explain:'x≠1 时 f(x)=x+1，lim_{x→1} f(x)=2，但 f(1) 无定义；左右极限存在相等，属于可去间断点。' },
+  { id:'ma18', type:'single', tag:'导数', q:'函数 f(x) 在 x₀ 处可导是它在 x₀ 处连续的（ ）', opts:['充分不必要条件','必要不充分条件','充要条件','无关条件'], answer:0, explain:'可导必连续，连续不一定可导（如 |x| 在 0 处）；所以可导是连续的充分不必要条件。' },
+  { id:'ma19', type:'judge', tag:'导数应用', q:'若 f′(x₀)=0，则 x₀ 一定是 f(x) 的极值点。', answer:false, explain:'错误。f′(x₀)=0 只是驻点，不一定极值；反例 y=x³ 在 x=0 处 f′=0，但函数单调递增无极值。' },
+  { id:'ma20', type:'judge', tag:'定积分', q:'奇函数在对称区间 [−a, a] 上的定积分为 0。', answer:true, explain:'正确。奇函数在对称区间积分正负抵消；偶函数则为 2∫₀^a f(x)dx。' },
+  { id:'ma21', type:'multi', tag:'极限', q:'当 x→0 时，下列哪些是与 x 等价的无穷小？', opts:['sin x','tan x','ln(1+x)','1 − cos x'], answer:[0,1,2], explain:'sin x ~ x，tan x ~ x，ln(1+x) ~ x；1−cos x ~ x²/2，与 x 不等价（是高阶无穷小）。' },
+  { id:'ma22', type:'short', tag:'极限', q:'求极限 lim<sub>x→0</sub> (1 + 2x)<sup>1/x</sup>。', ref:'属 1^∞ 型。方法一：凑重要极限，原式 = [ (1+2x)^{1/(2x)} ]² → e²。方法二：取对数，lim (1/x)·ln(1+2x) = lim (2x)/x = 2，所以原式 = e²。', explain:'答案：e²。写清 1^∞ 型判断与凑幂步骤可得步骤分。' },
+  { id:'ma23', type:'short', tag:'定积分', q:'计算 ∫<sub>0</sub><sup>1</sup> x e<sup>x</sup> dx。', ref:'分部积分：∫₀¹ x e^x dx = [x e^x]₀¹ − ∫₀¹ e^x dx = (e − 0) − [e^x]₀¹ = e − (e − 1) = 1。', explain:'答案：1。注意定积分分部后上下限仍在。' },
+  { id:'ma24', type:'short', tag:'导数应用', q:'求函数 f(x)=x³−3x 的单调区间与极值。', ref:'定义域 R，f′(x)=3x²−3=3(x+1)(x−1)。f′&gt;0 得 x&lt;−1 或 x&gt;1，单调递增区间 (−∞,−1)、（1,+∞)；f′&lt;0 得 −1&lt;x&lt;1，单调递减区间 (−1,1)。x=−1 处由增变减，极大值 f(−1)=2；x=1 处由减变增，极小值 f(1)=−2。', explain:'先求定义域、再求导、列符号表；极大值/极小值是函数值不是 x 坐标。' },
+  { id:'ma25', type:'short', tag:'定积分应用', q:'求由曲线 y = x² 与直线 y = x 所围成平面图形的面积。', ref:'联立 y=x² 与 y=x 得交点为 (0,0)、(1,1)。在 [0,1] 上 x ≥ x²，所以 S = ∫₀¹ (x − x²) dx = [x²/2 − x³/3]₀¹ = 1/2 − 1/3 = 1/6。', explain:'答案：1/6。先求交点定限，再判断谁在上。' }
+];
+</script>
+<script src="../assets/review.js?v=20261221a"></script>
+<script src="../../assets/ai-assistant.js?v=20261221a" defer></script>
+</body>
+</html>

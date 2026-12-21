@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#faf9f6">
+<title>C语言 · 期末复习 | 课程精读</title>
+<meta name="description" content="C语言期末复习：语法要点、数组与指针、函数与结构体、常考算法、易错点与在线刷题，附两套模拟考入口。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2324483e'/%3E%3Ctext x='32' y='46' font-family='Consolas,monospace' font-size='25' font-weight='700' fill='%23ffffff' text-anchor='middle'%3EC%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/review.css?v=20261221a">
+<link rel="stylesheet" href="../../assets/ai-assistant.css?v=20261221a">
+</head>
+<body data-key="c">
+<div class="topbar"><div class="topbar-in">
+  <div class="crumb"><a href="../../">课程精读</a> / <a href="../">期末复习</a> / C语言</div>
+  <div class="tagline">FINAL REVIEW · C</div>
+</div></div>
+
+<main class="wrap narrow">
+<a class="backlink" href="../">← 返回期末复习总览</a>
+<header class="hero subject">
+  <p class="kicker">FINAL REVIEW · C语言</p>
+  <h1>C语言<small>依据 c语言学习·学习资料、考前模拟热身 1 与两次模拟考整理</small></h1>
+  <p class="lede">C 语言的期末不是背书，是手写代码 + 读程序写输出。下面先过核心语法与易错点，再用 25 道基础题热身；整卷练习去站内已有的两套模拟考。</p>
+  <div class="meta">
+    <span class="pill accent">机考 / 笔试以老师通知为准</span>
+    <span class="pill">学习 7 节</span>
+    <span class="pill">刷题 25 题</span>
+    <span class="pill">另有 2 套模拟考 · 34 题</span>
+  </div>
+</header>
+
+<div class="switch" role="tablist" aria-label="学习与刷题切换">
+  <button data-tab="learn" class="on" role="tab" aria-selected="true">学习内容</button>
+  <button data-tab="quiz" role="tab" aria-selected="false">刷题练习<em>25</em></button>
+</div>
+
+<section id="tab-learn">
+  <div class="toc">
+    <a href="#s1"><b>01</b>资料入口</a>
+    <a href="#s2"><b>02</b>数据类型与运算符</a>
+    <a href="#s3"><b>03</b>控制结构</a>
+    <a href="#s4"><b>04</b>数组与字符串</a>
+    <a href="#s5"><b>05</b>函数与递归</a>
+    <a href="#s6"><b>06</b>指针与结构体</a>
+    <a href="#s7"><b>07</b>常考算法与易错点</a>
+  </div>
+
+  <section class="sec" id="s1">
+    <div class="sec-head"><span class="no">01</span><h2>复习资料入口</h2></div>
+    <ul>
+      <li><b>在线模拟考（整卷）</b>：<a href="../../c/mock1.html">模拟考一（考试 2043，17 题）</a>、<a href="../../c/mock2.html">模拟考二（考试 2044，17 题）</a>，在站内 `c/` 下，可直接在线看题。</li>
+      <li><b>局部重做</b>：本地 <code>07_C语言/03_题库与真题/</code> 有 C语言_模拟测2_重做、C语言_真题_2005_取代码、C语言_真题_2037_重做，以及考前模拟热身 1 的 15 个 .c 源码。</li>
+      <li><b>知识梳理</b>：C语言_知识梳理_变量存储方式.html（变量作用域、存储类别 static/extern/auto/register、栈与静态区）。</li>
+      <li><b>完整 OJ 题库</b>：仍在 <code>E:/workbuddy/c语言学习/</code>（实验 1–12、堂上堂下习题）；本页不搬运，只做语法与题型总结。</li>
+    </ul>
+  </section>
+
+  <section class="sec" id="s2">
+    <div class="sec-head"><span class="no">02</span><h2>数据类型、输入输出与运算符</h2></div>
+    <div class="table-wrap"><table class="table">
+      <tr><th>类型</th><th>典型字节</th><th>printf / scanf</th><th>说明</th></tr>
+      <tr><td><code>int</code></td><td>4</td><td><code>%d</code></td><td>整数，范围约 ±2.1×10⁹</td></tr>
+      <tr><td><code>char</code></td><td>1</td><td><code>%c</code> / <code>%s</code></td><td>字符按 ASCII 码存储，可参与整数运算</td></tr>
+      <tr><td><code>float</code></td><td>4</td><td><code>%f</code></td><td>scanf 用 <code>%f</code></td></tr>
+      <tr><td><code>double</code></td><td>8</td><td><code>%lf</code>（scanf）/<code>%f</code>（printf）</td><td>保留两位小数：<code>%.2f</code></td></tr>
+      <tr><td><code>long long</code></td><td>8</td><td><code>%lld</code></td><td>大整数</td></tr>
+    </table></div>
+    <ul>
+      <li><b>格式化输出</b>：<code>%5d</code> 右对齐占 5 位；<code>%-5d</code> 左对齐；<code>%05d</code> 补前导 0；<code>%8.2f</code> 总宽 8、两位小数。</li>
+      <li><b>整除与取余</b>：两个 int 相除结果仍为 int（<code>5/2 = 2</code>）；要小数需 <code>5.0/2</code> 或强制转换 <code>(double)a/b</code>；<code>%</code> 两侧必须是整数，结果符号随被除数。</li>
+      <li><b>自增</b>：<code>i++</code> 先用旧值再加 1；<code>++i</code> 先加 1 再用新值。</li>
+      <li><b>逻辑</b>：<code>&amp;&amp;</code>、<code>||</code> 短路求值；非 0 为真，0 为假；关系表达式结果只有 0 或 1。</li>
+      <li><b>赋值与比较</b>：<code>=</code> 是赋值（<code>if (x = 0)</code> 永远为假）；比较要用 <code>==</code>。</li>
+      <li><b>位运算</b>：<code>&amp;</code> 按位与、<code>|</code> 按位或、<code>^</code> 按位异或、<code>~</code> 取反、<code>&lt;&lt;</code> 左移、<code>&gt;&gt;</code> 右移（了解常见用途：判断奇偶 <code>n &amp; 1</code>、清零/置位）。</li>
+    </ul>
+  </section>
+
+  <section class="sec" id="s3">
+    <div class="sec-head"><span class="no">03</span><h2>控制结构</h2></div>
+    <ul>
+      <li><code>if ... else if ... else</code>：自上而下匹配，一旦命中不再看后面分支。</li>
+      <li><code>switch(表达式)</code>：表达式必须是整型/字符型；每个 <code>case</code> 后要 <code>break</code>，否则会“贯穿”执行下一个 case；<code>default</code> 可放任意位置。</li>
+      <li><code>for(初始化; 条件; 步进)</code>、<code>while</code>、<code>do ... while</code>（至少执行一次）。</li>
+      <li><b>break</b> 跳出当前一层循环/switch；<b>continue</b> 跳过本次循环剩余语句，直接进入下一次迭代。</li>
+    </ul>
+    <pre><code>/* 打印直角三角形 */
+for (int i = 1; i &lt;= n; i++) {
+    for (int j = 1; j &lt;= i; j++) printf("*");
+    printf("\n");
+}</code></pre>
+    <p>循环嵌套题：外层控制行数，内层控制每行个数；注意每行结束后的换行和空格。</p>
+  </section>
+
+  <section class="sec" id="s4">
+    <div class="sec-head"><span class="no">04</span><h2>数组与字符串</h2></div>
+    <ul>
+      <li>一维数组：<code>int a[10];</code> 下标 0~9；初始化 <code>int a[5]={1,2};</code> 其余元素自动补 0；不写长度 <code>int a[]={1,2,3};</code> 自动定长 3。</li>
+      <li>二维数组：<code>int b[3][4];</code> 按行优先存放；遍历用双重循环；矩阵转置 <code>c[j][i]=a[i][j]</code>。</li>
+      <li>字符串是字符数组，必须以 <code>'\0'</code> 结尾；<code>char s[]="abc";</code> 占 4 个字节（a,b,c,\0）。</li>
+      <li>常用函数（<code>&lt;string.h&gt;</code>）：<code>strlen(s)</code> 长度（不含 \0）；<code>strcpy(dst,src)</code>；<code>strcmp(a,b)</code> 相等返回 0；<code>strcat(dst,src)</code> 拼接。</li>
+      <li>输入：<code>scanf("%s", s)</code> 遇空格结束且不加 &amp;；想读一行用 <code>fgets(s, sizeof(s), stdin)</code>。</li>
+    </ul>
+    <pre><code>/* 数组逆序 */
+for (int i = 0, j = n - 1; i &lt; j; i++, j--) {
+    int t = a[i]; a[i] = a[j]; a[j] = t;
+}</code></pre>
+  </section>
+
+  <section class="sec" id="s5">
+    <div class="sec-head"><span class="no">05</span><h2>函数与递归</h2></div>
+    <ul>
+      <li>函数声明（原型）要写在调用之前或头文件中；定义包括返回类型、函数名、参数列表、函数体。</li>
+      <li><b>值传递</b>：形参是实参的副本，函数内改形参不影响实参；想修改实参要传指针。</li>
+      <li>数组作为参数时传递的是首元素地址，函数内可直接改原数组元素，但一般要额外传数组长度。</li>
+      <li>返回类型 <code>void</code> 表示不返回值；函数中 <code>return</code> 立即结束函数。</li>
+      <li>递归三要素：<b>递归出口（终止条件）、问题规模缩小、递归调用</b>；典型：阶乘、斐波那契、汉诺塔、字符串逆序。</li>
+    </ul>
+    <pre><code>long long fact(int n) {
+    if (n &lt;= 1) return 1;      /* 递归出口 */
+    return n * fact(n - 1);    /* 递推 */
+}</code></pre>
+  </section>
+
+  <section class="sec" id="s6">
+    <div class="sec-head"><span class="no">06</span><h2>指针与结构体</h2></div>
+    <ul>
+      <li>指针存地址：<code>int a = 5, *p = &amp;a;</code>；<code>*p</code> 取内容，<code>&amp;a</code> 取地址。</li>
+      <li>指针加减整数按“所指类型大小”移动：<code>int *p=a; *(p+2)</code> 等价于 <code>a[2]</code>；数组名本身可当首地址。</li>
+      <li>用指针交换两数：<code>void swap(int *x, int *y){ int t=*x; *x=*y; *y=t; }</code> 调用 <code>swap(&amp;a,&amp;b)</code>。</li>
+      <li>动态内存：<code>malloc(n*sizeof(int))</code> 需判空，用完 <code>free(p)</code>；头文件 <code>&lt;stdlib.h&gt;</code>。</li>
+      <li>结构体：<code>struct Point { int x, y; };</code> 访问成员用 <code>.</code>；指针访问用 <code>-&gt;</code>；可用 <code>typedef struct ... Student;</code> 简化类型名。</li>
+      <li>链表节点：<code>struct Node { int data; struct Node *next; };</code> 插入、遍历、倒序是常考编程题，先画图再写指针更改顺序。</li>
+    </ul>
+  </section>
+
+  <section class="sec" id="s7">
+    <div class="sec-head"><span class="no">07</span><h2>常考算法与易错点</h2></div>
+    <div class="table-wrap"><table class="table">
+      <tr><th>算法</th><th>要点</th></tr>
+      <tr><td>最大公约数 / 最小公倍数</td><td>辗转相除：<code>while(b){r=a%b; a=b; b=r;}</code>；LCM = a/gcd·b</td></tr>
+      <tr><td>判断素数</td><td>n&lt;2 非素数；试除到 <code>i*i &lt;= n</code>，能被整除就不是素数</td></tr>
+      <tr><td>斐波那契</td><td><code>f1=f2=1; fn=f(n−1)+f(n−2)</code>，注意用 long long 防溢出</td></tr>
+      <tr><td>冒泡排序（升序）</td><td>相邻逆序就交换，n−1 轮；可加标志位提前结束</td></tr>
+      <tr><td>选择排序</td><td>每轮找最小元素下标，与当前位置交换</td></tr>
+      <tr><td>二分查找</td><td>仅限有序数组：<code>low=0, high=n−1; mid=(low+high)/2</code>，循环条件 <code>low&lt;=high</code></td></tr>
+      <tr><td>数字处理</td><td>取末位 <code>n%10</code>，删末位 <code>n/=10</code>；逆序、各位和、位数都靠这两句</td></tr>
+      <tr><td>矩阵操作</td><td>转置、两条对角线之和（<code>a[i][i]</code> 与 <code>a[i][n-1-i]</code>）、鞍点</td></tr>
+    </table></div>
+    <div class="callout tip"><span class="label">最容易丢分</span>① <code>=</code> 写成 <code>==</code>；② scanf 漏写 <code>&amp;</code>（字符串除外）；③ 整数相除丢小数；④ 数组越界/未初始化；⑤ 循环条件写错导致死循环；⑥ 字符串没留 <code>'\0'</code>；⑦ <code>printf</code> 格式符与类型不匹配（double 输出用 <code>%f</code>，输入用 <code>%lf</code>）。</div>
+    <div class="callout warn"><span class="label">机考</span>提交前先本地跑样例，再测边界（0、负数、最大最小值、空输入）；OJ 只看输出格式，别多打“请输入”之类的提示语。</div>
+  </section>
+
+  <div class="related">
+    <b>整卷练习：</b><a href="../../c/mock1.html">C语言模拟考一（17 题）→</a><a href="../../c/mock2.html">模拟考二（17 题）→</a>；<a href="../../c/">C语言专栏首页</a>。
+  </div>
+</section>
+
+<section id="tab-quiz" hidden>
+  <div id="quizApp" aria-live="polite"></div>
+</section>
+
+<footer class="site">
+  <span>期末复习 · C语言</span>
+  <span><a href="../">期末复习总览</a> · <a href="../../">课程精读</a></span>
+</footer>
+</main>
+
+<script>
+window.REVIEW_KEY = 'c';
+window.REVIEW_QUIZ = [
+  { id:'c01', type:'single', tag:'运算符', q:'<code>int a = 5, b = 2; printf("%d", a / b);</code> 输出是（ ）', opts:['2','2.5','3','1'], answer:0, explain:'两个 int 相除是整除，小数部分直接截断，5/2 = 2。要得到 2.5 需写成 5.0/2。' },
+  { id:'c02', type:'single', tag:'运算符', q:'<code>printf("%d", 17 % 5);</code> 输出是（ ）', opts:['3','2','3.4','0'], answer:1, explain:'% 是取余：17 = 5×3 + 2，余数是 2。' },
+  { id:'c03', type:'single', tag:'自增', q:'<code>int i = 0; printf("%d", i++);</code> 输出是（ ）', opts:['0','1','2','不确定'], answer:0, explain:'i++ 是后置自增：先用 i 的旧值 0 输出，再加 1。' },
+  { id:'c04', type:'single', tag:'控制结构', q:'<code>int x = 3; if (x = 0) printf("A"); else printf("B");</code> 输出是（ ）', opts:['A','B','AB','编译错误'], answer:1, explain:'x = 0 是赋值，表达式值为 0（假），所以走 else 输出 B；比较应写 x == 0。' },
+  { id:'c05', type:'single', tag:'循环', q:'<code>int i; for (i = 0; i &lt; 5; i++) { if (i == 2) break; } printf("%d", i);</code> 输出是（ ）', opts:['1','2','3','5'], answer:1, explain:'i=2 时执行 break 直接跳出循环，此时 i 的值保持为 2。' },
+  { id:'c06', type:'single', tag:'循环', q:'<code>int s = 0; for (int i = 0; i &lt; 5; i++) { if (i == 2) continue; s += i; } printf("%d", s);</code> 输出是（ ）', opts:['10','8','6','7'], answer:1, explain:'continue 只跳过 i=2 这一轮：s = 0+1+3+4 = 8。' },
+  { id:'c07', type:'single', tag:'字符串', q:'<code>char s[] = "abc"; printf("%d", (int)strlen(s));</code> 输出是（ ）', opts:['3','4','5','不确定'], answer:0, explain:'strlen 返回有效字符个数，不含结尾的 \0，所以是 3；数组本身占 4 字节是 sizeof 的结果。' },
+  { id:'c08', type:'single', tag:'数组', q:'<code>int a[5] = {1, 2}; printf("%d", a[3]);</code> 输出是（ ）', opts:['0','1','2','随机值'], answer:0, explain:'部分初始化时，剩余元素自动初始化为 0，所以 a[2]=a[3]=a[4]=0。' },
+  { id:'c09', type:'single', tag:'函数', q:'<code>void f(int x){ x = 10; } int a = 1; f(a); printf("%d", a);</code> 输出是（ ）', opts:['1','10','0','编译错误'], answer:0, explain:'C 语言值传递，形参 x 是实参 a 的副本，函数内改 x 不影响 a。要修改实参需传指针。' },
+  { id:'c10', type:'single', tag:'指针', q:'<code>int a = 5, *p = &amp;a; *p = 8; printf("%d", a);</code> 输出是（ ）', opts:['5','8','地址值','编译错误'], answer:1, explain:'p 指向 a，*p 就是 a 本身，*p = 8 等价于 a = 8。' },
+  { id:'c11', type:'single', tag:'结构体', q:'<code>struct P { int x; }; struct P p = {3}, *q = &amp;p; printf("%d", q-&gt;x);</code> 输出是（ ）', opts:['3','地址值','0','编译错误'], answer:0, explain:'q 是指向结构体的指针，q->x 访问成员 x，值为 3。' },
+  { id:'c12', type:'single', tag:'指针', q:'<code>int a[3] = {1, 2, 3}; int *p = a; printf("%d", *(p + 2));</code> 输出是（ ）', opts:['1','2','3','地址值'], answer:2, explain:'p 指向 a[0]，p+2 指向 a[2]，*(p+2) 即 a[2] = 3。' },
+  { id:'c13', type:'single', tag:'输入输出', q:'<code>printf("%.2f", 3.14159);</code> 输出是（ ）', opts:['3.14','3.142','3.1','3.14159'], answer:0, explain:'%.2f 保留两位小数并按四舍五入输出 3.14。' },
+  { id:'c14', type:'single', tag:'控制结构', q:'<code>int x = 2; switch(x){ case 1: printf("A"); case 2: printf("B"); break; default: printf("C"); }</code> 输出是（ ）', opts:['A','B','AB','BC'], answer:1, explain:'x=2 命中 case 2，输出 B 后遇到 break 结束；case 1 不执行。若 case 2 后没有 break 才会继续贯穿到 default。' },
+  { id:'c15', type:'fill', tag:'数据类型', q:'在常见 32/64 位编译环境中，sizeof(char) 的值是 ____（填数字，单位字节）。', accept:['1','一'], explain:'char 占 1 个字节；int 通常 4，double 8。' },
+  { id:'c16', type:'fill', tag:'运算符', q:'表达式 17 % 5 的值是 ____。', accept:['2'], explain:'17 ÷ 5 商 3 余 2，% 取余数。' },
+  { id:'c17', type:'fill', tag:'运算符', q:'<code>int a = 3, b = 4; printf("%d", a &gt; b ? a : b);</code> 输出是 ____。', accept:['4'], explain:'条件 a>b 为假，三目运算符取冒号后的 b，即 4。' },
+  { id:'c18', type:'fill', tag:'循环', q:'<code>int n = 123, c = 0; while (n) { c++; n /= 10; } printf("%d", c);</code> 输出是 ____。', accept:['3'], explain:'循环三次：123→12→1→0，c 从 0 加到 3，即整数位数。' },
+  { id:'c19', type:'fill', tag:'字符', q:'<code>char c = \'A\' + 2; printf("%c", c);</code> 输出是 ____（一个大写字母）。', accept:['C','c'], explain:'字符按 ASCII 码参与运算，A=65，+2=67 对应 C。' },
+  { id:'c20', type:'fill', tag:'循环', q:'<code>int i = 1, s = 0; while (i &lt;= 4) { s += i; i++; } printf("%d", s);</code> 输出是 ____。', accept:['10'], explain:'1+2+3+4 = 10。' },
+  { id:'c21', type:'multi', tag:'数组', q:'下列关于 C 语言数组与字符串的说法，正确的有（ ）', opts:['数组下标从 0 开始','字符串以 \'\\0\' 结尾','数组名作函数参数时传递的是首元素地址','sizeof(数组名) 返回数组元素个数'], answer:[0,1,2], explain:'sizeof(数组名) 返回整个数组所占字节数，不是元素个数；元素个数 = sizeof(a)/sizeof(a[0])。' },
+  { id:'c22', type:'judge', tag:'循环', q:'<code>for (;;) { ... }</code> 是合法的无限循环写法。', answer:true, explain:'for 的三个表达式都可省略，条件省略视为永真；常配合 break 退出。' },
+  { id:'c23', type:'short', tag:'算法', q:'写出用辗转相除法求两个正整数最大公约数的函数（C 语言）。', ref:'int gcd(int a, int b) { while (b != 0) { int r = a % b; a = b; b = r; } return a; } 说明：反复用较大数除以较小数取余，直到余数为 0，此时的除数就是最大公约数。最小公倍数 = a / gcd(a,b) * b。', explain:'也可以用递归写法：return b == 0 ? a : gcd(b, a % b);' },
+  { id:'c24', type:'short', tag:'算法', q:'编写函数 int isPrime(int n)，判断 n 是否为素数：是返回 1，否则返回 0。', ref:'int isPrime(int n) { if (n &lt; 2) return 0; for (int i = 2; i * i &lt;= n; i++) { if (n % i == 0) return 0; } return 1; } 说明：n 小于 2 不是素数；只需试除到 √n（写成 i*i&lt;=n 避免开方）。', explain:'注意处理 n=0、1 和负数；循环条件用 i*i<=n 防溢出。' },
+  { id:'c25', type:'short', tag:'运算符', q:'说明 i++ 与 ++i 的区别，并举例。', ref:'i++（后置）：表达式取 i 的原值参与运算，然后 i 自增 1；++i（前置）：i 先自增 1，表达式取新值参与运算。例：int i=0; printf("%d", i++); 输出 0，之后 i 为 1；若写 printf("%d", ++i); 输出 1。单独成句 i++; 与 ++i; 效果相同。', explain:'常结合循环变量、数组下标和 printf 一起考；不确定时拆成两句写最稳。' }
+];
+</script>
+<script src="../assets/review.js?v=20261221a"></script>
+<script src="../../assets/ai-assistant.js?v=20261221a" defer></script>
+</body>
+</html>

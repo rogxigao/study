@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#faf9f6">
+<title>离散结构 · 期末复习 | 课程精读</title>
+<meta name="description" content="离散结构期末复习：2023级复习提纲、7章核心考点速记、不考范围、典型例题与在线刷题。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2324483e'/%3E%3Ctext x='32' y='46' font-family='Georgia,serif' font-size='34' font-weight='700' fill='%23ffffff' text-anchor='middle'%3E%E8%AF%BB%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/review.css?v=20261221a">
+<link rel="stylesheet" href="../../assets/ai-assistant.css?v=20261221a">
+</head>
+<body data-key="discrete">
+<div class="topbar"><div class="topbar-in">
+  <div class="crumb"><a href="../../">课程精读</a> / <a href="../">期末复习</a> / 离散结构</div>
+  <div class="tagline">FINAL REVIEW · DISCRETE</div>
+</div></div>
+
+<main class="wrap narrow">
+<a class="backlink" href="../">← 返回期末复习总览</a>
+<header class="hero subject">
+  <p class="kicker">FINAL REVIEW · 离散结构</p>
+  <h1>离散结构<small>依 2023 级《离散结构》期末复习提纲 + 2011–2023 共 12 套真题整理</small></h1>
+  <p class="lede">考试是 120 分钟闭卷：选择、填空、证明、计算、应用五类题型。先把七章必考套路练熟，再用真题检验书写步骤。</p>
+  <div class="meta">
+    <span class="pill accent">题型：选择 · 填空 · 证明 · 计算 · 应用</span>
+    <span class="pill">学习 7 节</span>
+    <span class="pill">刷题 25 题</span>
+  </div>
+</header>
+
+<div class="switch" role="tablist" aria-label="学习与刷题切换">
+  <button data-tab="learn" class="on" role="tab" aria-selected="true">学习内容</button>
+  <button data-tab="quiz" role="tab" aria-selected="false">刷题练习<em>25</em></button>
+</div>
+
+<section id="tab-learn">
+  <div class="toc">
+    <a href="#s1"><b>01</b>范围与不考章节</a>
+    <a href="#s2"><b>02</b>数理逻辑</a>
+    <a href="#s3"><b>03</b>集合与容斥</a>
+    <a href="#s4"><b>04</b>计数</a>
+    <a href="#s5"><b>05</b>高级计数</a>
+    <a href="#s6"><b>06</b>关系</a>
+    <a href="#s7"><b>07</b>图与树</a>
+  </div>
+
+  <section class="sec" id="s1">
+    <div class="sec-head"><span class="no">01</span><h2>考试范围：七章重点与明确不考的内容</h2></div>
+    <div class="callout warn"><span class="label">先核对</span>下面是 2023 级复习提纲；你是 2025 级，章节编号与不考范围要拿去和老师确认。提纲“重要考点”只列了第一至七章，但“不考章节”里出现了第八章 8.3、8.4，建议问清第八章是否整章不考。</div>
+    <div class="table-wrap"><table class="table">
+      <tr><th>章</th><th>必考考点</th><th>不考小节（2023 级提纲）</th></tr>
+      <tr><td>一 数理逻辑</td><td>命题符号化、谓词逻辑符号化、等值式、推理规则及推理</td><td>1.2.6、1.7、1.8</td></tr>
+      <tr><td>二 集合</td><td>集合的基本计算、容斥原理</td><td>2.3、2.4、2.5、2.6</td></tr>
+      <tr><td>三 计数</td><td>加/乘/除/减法法则、排列组合、鸽巢原理、可重复排列组合、物体放盒子（主要第一、二种）</td><td>3.4、3.5.5（不可辨别的盒子）、3.6</td></tr>
+      <tr><td>四 高级计数</td><td>递推关系构造、容斥原理应用</td><td>4.2、4.3、4.4</td></tr>
+      <tr><td>五 关系</td><td>三种表示、四种性质及证明、闭包、等价关系/等价类/商集、偏序/哈斯图/特殊元素</td><td>5.2、5.6.5、5.6.6</td></tr>
+      <tr><td>六 图</td><td>术语、握手定理、特殊图、欧拉回路与哈密顿回路及判定、连通、最短路径、着色、平面图欧拉公式</td><td>6.2.5、6.2.6、6.4.7、6.7.3</td></tr>
+      <tr><td>七 树</td><td>树的性质、满 m 叉树顶点公式、哈夫曼算法、遍历、生成树、最小生成树</td><td>7.2.2、7.2.3、7.2.5、7.3.2</td></tr>
+      <tr><td>八</td><td>提纲未列重要考点</td><td>8.3、8.4（其余待确认）</td></tr>
+    </table></div>
+  </section>
+
+  <section class="sec" id="s2">
+    <div class="sec-head"><span class="no">02</span><h2>数理逻辑：符号化、等值、推理</h2></div>
+    <h3>命题符号化关键词</h3>
+    <ul>
+      <li><b>否定 ¬</b>：不、并非；<b>合取 ∧</b>：并且、既…又…；<b>析取 ∨</b>：或者（可兼或）。</li>
+      <li><b>蕴含 p→q</b>：如果 p 则 q、若 p 则 q、p 蕴含 q；<b>“p 仅当 q” 也译为 p→q</b>；<b>“p 当 q” 译为 q→p</b>。</li>
+      <li><b>等价 p↔q</b>：p 当且仅当 q、充要条件。</li>
+    </ul>
+    <h3>谓词逻辑符号化</h3>
+    <ul>
+      <li>全称 <b>∀x</b>：对任意 x；“所有的 A 都是 B” → ∀x(A(x)→B(x))。</li>
+      <li>存在 <b>∃x</b>：“有的 A 是 B” → ∃x(A(x)∧B(x))（合取，不是蕴含）。</li>
+      <li>唯一性：∃!x 或 “存在唯一的 x 使 P(x)”。</li>
+    </ul>
+    <h3>高频等值式</h3>
+    <div class="formula">p→q ⇔ ¬p∨q&nbsp;&nbsp;|&nbsp;&nbsp;p↔q ⇔ (p→q)∧(q→p)&nbsp;&nbsp;|&nbsp;&nbsp;¬(p→q) ⇔ p∧¬q</div>
+    <div class="formula">德摩根：¬(p∧q) ⇔ ¬p∨¬q&nbsp;&nbsp;|&nbsp;&nbsp;¬(p∨q) ⇔ ¬p∧¬q</div>
+    <div class="formula">量词否定：¬∀x P(x) ⇔ ∃x ¬P(x)&nbsp;&nbsp;|&nbsp;&nbsp;¬∃x P(x) ⇔ ∀x ¬P(x)</div>
+    <div class="formula">¬∀x(P(x)→Q(x)) ⇔ ∃x(P(x)∧¬Q(x))</div>
+    <h3>常用推理规则</h3>
+    <ul>
+      <li><b>假言推理（MP）</b>：p→q，p ⊢ q；<b>拒取式（MT）</b>：p→q，¬q ⊢ ¬p。</li>
+      <li><b>假言三段论</b>：p→q，q→r ⊢ p→r；<b>析取三段论</b>：p∨q，¬p ⊢ q。</li>
+      <li><b>化简</b>：p∧q ⊢ p；<b>合取</b>：p，q ⊢ p∧q；<b>附加</b>：p ⊢ p∨q。</li>
+      <li>推理题标准写法：设前提 → 逐步引用规则与前提编号 → 得到结论，每一步注明依据。</li>
+    </ul>
+  </section>
+
+  <section class="sec" id="s3">
+    <div class="sec-head"><span class="no">03</span><h2>集合与容斥原理</h2></div>
+    <ul>
+      <li>并 A∪B、交 A∩B、差 A−B、补 A<sup>c</sup>（相对全集 U）、对称差 A⊕B=(A−B)∪(B−A)。</li>
+      <li><b>幂集</b> P(A)：A 的所有子集组成的集合；若 |A|=n，则 <b>|P(A)|=2<sup>n</sup></b>。</li>
+      <li><b>笛卡尔积</b> A×B={(a,b) | a∈A, b∈B}，|A×B|=|A|·|B|。</li>
+    </ul>
+    <div class="formula">|A∪B| = |A| + |B| − |A∩B|</div>
+    <div class="formula">|A∪B∪C| = |A|+|B|+|C| − |A∩B|−|A∩C|−|B∩C| + |A∩B∩C|</div>
+    <p><b>补集形式</b>：|A∩B|<sup>c</sup> = |U| − |A∪B|；“至少满足一个”“一个都不满足”“恰好满足一个”都优先画韦恩图或套容斥。</p>
+  </section>
+
+  <section class="sec" id="s4">
+    <div class="sec-head"><span class="no">04</span><h2>计数：排列组合、鸽巢、放盒子</h2></div>
+    <div class="table-wrap"><table class="table">
+      <tr><th>情形</th><th>公式</th><th>例子</th></tr>
+      <tr><td>排列（选 r 个并排顺序）</td><td>P(n,r)=n!/(n−r)!</td><td>5 人排队：5!=120</td></tr>
+      <tr><td>组合（只选不排）</td><td>C(n,r)=n!/(r!(n−r)!)</td><td>10 人选 3 人：C(10,3)=120</td></tr>
+      <tr><td>可重复排列</td><td>n<sup>r</sup></td><td>4 个字母组成 3 位串：4³=64</td></tr>
+      <tr><td>相同物分组（隔板法）</td><td>C(n+r−1, r−1)</td><td>6 个相同球进 3 个不同盒：C(8,2)=28</td></tr>
+      <tr><td>不同球进不同盒（每盒不限）</td><td>m<sup>n</sup></td><td>5 个不同球进 3 个不同盒：3⁵=243</td></tr>
+    </table></div>
+    <h3>鸽巢原理（抽屉原理）</h3>
+    <ul>
+      <li>基本形式：n+1 只鸽子放进 n 个盒子，至少一个盒子有 2 只。</li>
+      <li>推广：把 N 个物体放入 k 个盒子，至少一个盒子至少有 <b>⌈N/k⌉</b> 个物体；要保证某盒至少 m+1 个，需 N &gt; km，即最少 <b>km+1</b> 个。</li>
+    </ul>
+    <h3>物体放盒子（提纲只要求前两类为主）</h3>
+    <ul>
+      <li>① 不同物体 → 不同盒子（可空）：每球有 m 种选择，共 <b>m<sup>n</sup></b>。</li>
+      <li>② 相同物体 → 不同盒子（可空）：设 x<sub>1</sub>+…+x<sub>m</sub>=n 的非负整数解数，隔板法得 <b>C(n+m−1, m−1)</b>。</li>
+      <li>③ 不同物体 → 相同盒子：只分组不计盒子编号，用第二类 Stirling 数 S(n,m)（了解即可）。</li>
+    </ul>
+  </section>
+
+  <section class="sec" id="s5">
+    <div class="sec-head"><span class="no">05</span><h2>高级计数：构造递推关系与容斥应用</h2></div>
+    <p>构造递推三步：设 a<sub>n</sub> 为规模 n 的方案数 → 按“最后一个位置/最后一步”分类 → 把各类用前面的 a<sub>n−1</sub>、a<sub>n−2</sub> 等表示，并写出<b>初始条件</b>。</p>
+    <div class="formula">↑ 字符串不含“11”<sub>2</sub>：末位为 0 有 a<sub>n−1</sub> 个，末两位为 01 有 a<sub>n−2</sub> 个 ⇒ a<sub>n</sub>=a<sub>n−1</sub>+a<sub>n−2</sub>，a<sub>1</sub>=2，a<sub>2</sub>=3</div>
+    <ul>
+      <li>三进制串“不含连续两个 0”与“含连续两个 0”是一对补集：先算不含的，再用 3<sup>n</sup> 相减。</li>
+      <li>含“至少一个 0”的 n 位二进制串：总数 2<sup>n</sup> − 全 1 的 1 种 = 2<sup>n</sup>−1。</li>
+      <li>线性齐次递推 a<sub>n</sub>=c<sub>1</sub>a<sub>n−1</sub>+c<sub>2</sub>a<sub>n−2</sub>：特征方程 r²−c<sub>1</sub>r−c<sub>2</sub>=0，相异实根用 A·r<sub>1</sub><sup>n</sup>+B·r<sub>2</sub><sup>n</sup>，重根用 (A+Bn)r<sup>n</sup>，由初始条件定 A、B。</li>
+      <li>容斥应用：如“1~1000 中能被 3 或 5 整除的个数” = ⌊1000/3⌋+⌊1000/5⌋−⌊1000/15⌋。</li>
+    </ul>
+    <div class="callout tip"><span class="label">题库</span>主资料里有一份 2020 年补充复习题（含参考答案，A/B 两版），全是递推与排列组合，建议两版都做；考点就是上述套路。</div>
+  </section>
+
+  <section class="sec" id="s6">
+    <div class="sec-head"><span class="no">06</span><h2>关系：性质、闭包、等价与偏序</h2></div>
+    <h3>三种表示</h3>
+    <p>集合列举法、0-1 矩阵（关系矩阵）、有向图（顶点画点、有序对画箭头）。</p>
+    <h3>四种性质（证明题必考）</h3>
+    <div class="table-wrap"><table class="table">
+      <tr><th>性质</th><th>定义</th><th>矩阵/图特征</th></tr>
+      <tr><td><b>自反</b></td><td>∀x∈A，(x,x)∈R</td><td>主对角线全 1；每个顶点有自环</td></tr>
+      <tr><td><b>反自反</b></td><td>∀x∈A，(x,x)∉R</td><td>主对角线全 0；无自环</td></tr>
+      <tr><td><b>对称</b></td><td>(x,y)∈R ⇒ (y,x)∈R</td><td>矩阵关于主对角线对称；箭头成对</td></tr>
+      <tr><td><b>反对称</b></td><td>(x,y)∈R 且 (y,x)∈R ⇒ x=y</td><td>非对角元不同时为 1</td></tr>
+      <tr><td><b>传递</b></td><td>(x,y)∈R 且 (y,z)∈R ⇒ (x,z)∈R</td><td>沿两条箭头可直达</td></tr>
+    </table></div>
+    <p><b>证明格式</b>：任取 x（或 x,y,z）→ 由定义写出已知 → 推出结论 → 说明对任意元素成立。判断“不具有”只需举一个反例。</p>
+    <h3>闭包</h3>
+    <div class="formula">自反闭包 r(R) = R ∪ I<sub>A</sub>&nbsp;&nbsp;|&nbsp;&nbsp;对称闭包 s(R) = R ∪ R<sup>−1</sup>&nbsp;&nbsp;|&nbsp;&nbsp;传递闭包 t(R) = R ∪ R² ∪ R³ ∪ …</div>
+    <p>求传递闭包可用矩阵幂并起来，或 Floyd-Warshall 式反复“若 i→j、j→k 则补 i→k”直到稳定；有向图中即所有存在有向路径的点对。</p>
+    <h3>等价关系与商集</h3>
+    <ul>
+      <li><b>等价关系</b> = 自反 + 对称 + 传递。等价关系把集合划分成互不相交的<b>等价类</b>，<b>商集</b> A/R 是所有等价类组成的集合。</li>
+      <li>例：A={1,2,3}，R={(1,1),(2,2),(3,3),(1,2),(2,1)}，等价类 {1,2}、{3}，商集 A/R={{1,2},{3}}。</li>
+    </ul>
+    <h3>偏序关系与哈斯图</h3>
+    <ul>
+      <li><b>偏序</b> = 自反 + 反对称 + 传递（记作 ≼）。例：整除关系、集合包含 ⊆、小于等于 ≤。</li>
+      <li><b>哈斯图</b>：去掉自环、去掉传递边，把大的画上面、小的画下面，连线不拐弯。</li>
+      <li>特殊元素：<b>极大元</b>（没有比它更大的）、<b>极小元</b>（没有比它更小的）、<b>最大元</b>（比所有元素都大，唯一）、<b>最小元</b>（比所有都小，唯一）、上界、下界、上确界（最小上界）、下确界（最大下界）。注意最大元一定是极大元，反之不一定。</li>
+    </ul>
+  </section>
+
+  <section class="sec" id="s7">
+    <div class="sec-head"><span class="no">07</span><h2>图与树</h2></div>
+    <h3>图的基本术语与握手定理</h3>
+    <p>无向图 G=(V,E)：顶点数 n、边数 m；顶点的度 deg(v)；<b>握手定理</b>：Σdeg(v)=2m，奇数度顶点个数必为偶数。简单图：无自环、无重边；完全图 K<sub>n</sub> 每个顶点度 n−1，边数 C(n,2)。</p>
+    <h3>欧拉与哈密顿</h3>
+    <div class="table-wrap"><table class="table">
+      <tr><th>概念</th><th>判定</th></tr>
+      <tr><td><b>欧拉回路</b>（经过每条边恰一次回到起点）</td><td>连通且<b>所有顶点度数都是偶数</b></td></tr>
+      <tr><td><b>欧拉通路</b>（经过每条边恰一次，不必回起点）</td><td>连通且<h>b恰有 0 或 2 个奇度顶点</b>（2 个时从一个奇度点到另一个）</td></tr>
+      <tr><td><b>哈密顿回路</b>（经过每个顶点恰一次回到起点）</td><td>没有简单的充要条件；常用充分条件：完全图 K<sub>n</sub>（n≥3）有；可用“删点/度条件”判断不存在（如存在度 1 顶点则无）</td></tr>
+    </table></div>
+    <h3>最短路径与图着色</h3>
+    <ul>
+      <li><b>Dijkstra</b>（边权非负）：维护源点到各点的最短距离集合，每次从未确定的点中选距离最小者加入，再用它松弛邻居；重复 n−1 次。</li>
+      <li><b>图着色</b>：相邻顶点不同色所需最少颜色数称色数 χ(G)。K<sub>n</sub> 的色数为 n；含奇圈的图不是二分图（二分图 χ≤2）。</li>
+      <li><b>平面图欧拉公式</b>：连通平面图 v − e + f = 2（f 包含外部面）；简单连通平面图（v≥3）有 e ≤ 3v − 6。</li>
+    </ul>
+    <h3>树</h3>
+    <ul>
+      <li>树：连通且无圈的图。n 个顶点 ⇒ <b>n−1 条边</b>；任意两点间有唯一简单通路；树至少有两个叶子（n≥2）。</li>
+      <li><b>满 m 叉树</b>：每个内部结点恰有 m 个孩子。若有 i 个内部结点，则叶子数 <b>L=(m−1)i+1</b>，总顶点数 n=mi+1。</li>
+      <li><b>哈夫曼算法</b>：每次取出权值最小的两棵树合并，新根权值为二者之和，放回；重复到剩一棵。WPL = Σ(叶子权值 × 路径长度)。</li>
+      <li><b>遍历</b>：先序（根-左-右）、中序（左-根-右）、后序（左-右-根）、层序（按层从左到右）。</li>
+      <li><b>生成树</b>：包含图全部顶点且是树的子图；<b>最小生成树</b>：Kruskal 按边权从小到大加边、不成圈就选；Prim 从一个点出发每次连最近的未选点。两者都适合手算小图。</li>
+    </ul>
+    <div class="callout tip"><span class="label">真题怎么用</span>本地 12 套真题+答案：2011–2021、2023。先限时做近五年（2019–2023），每套 120 分钟；证明与计算过程写完整，再对答案找步骤分。2020 补充练习和 2023 级提纲也放在 `02_离散结构/`。</div>
+  </section>
+
+  <div class="related">
+    <b>更多章节精读：</b><a href="../../discrete/">离散数学 · 逐章精读（Rosen 8e）→</a>；本地原始资料在 <code>E:/workbuddy/期末复习/大一上/02_离散结构/</code>。
+  </div>
+</section>
+
+<section id="tab-quiz" hidden>
+  <div id="quizApp" aria-live="polite"></div>
+</section>
+
+<footer class="site">
+  <span>期末复习 · 离散结构</span>
+  <span><a href="../">期末复习总览</a> · <a href="../../">课程精读</a></span>
+</footer>
+</main>
+
+<script>
+window.REVIEW_KEY = 'discrete';
+window.REVIEW_QUIZ = [
+  { id:'dm01', type:'single', tag:'数理逻辑', q:'命题“p 仅当 q”符号化为（ ）', opts:['p → q','q → p','p ∧ q','p ↔ q'], answer:0, explain:'“p 仅当 q”= 只有 q 时才有 p，即 p→q；“p 当 q”才是 q→p。' },
+  { id:'dm02', type:'single', tag:'数理逻辑', q:'¬(p ∧ q) 等值于（ ）', opts:['¬p ∧ ¬q','¬p ∨ ¬q','p ∨ q','¬p → q'], answer:1, explain:'德摩根律：否定合取 = 各自否定后析取。' },
+  { id:'dm03', type:'single', tag:'数理逻辑', q:'¬∀x(P(x) → Q(x)) 等值于（ ）', opts:['∃x(P(x) ∧ ¬Q(x))','∃x(¬P(x) ∧ Q(x))','∀x(P(x) ∧ ¬Q(x))','∃x(P(x) → ¬Q(x))'], answer:0, explain:'量词否定后，蕴含 p→q 的否定是 p∧¬q，所以为 ∃x(P(x)∧¬Q(x))。' },
+  { id:'dm04', type:'single', tag:'集合', q:'设 |A|=5，|B|=4，|A∩B|=2，则 |A∪B| =（ ）', opts:['7','9','11','6'], answer:0, explain:'|A∪B| = 5 + 4 − 2 = 7。' },
+  { id:'dm05', type:'single', tag:'计数', q:'5 个人排成一排，其中甲、乙必须相邻，共有多少种排法？', opts:['24','48','72','120'], answer:1, explain:'把甲乙捆成整体：4! = 24，内部甲乙可交换 2 种，共 48 种。' },
+  { id:'dm06', type:'single', tag:'计数', q:'从 10 人中选 3 人组成小组（不计顺序），有多少种选法？', opts:['120','720','240','1000'], answer:0, explain:'C(10,3) = 10×9×8 / 3! = 120。' },
+  { id:'dm07', type:'single', tag:'计数', q:'把鸽子放进 5 个盒子，至少需要多少只鸽子才能保证某个盒子至少有 3 只？', opts:['10','11','12','15'], answer:1, explain:'每盒最多放 2 只而不出现 3 只，最多放 5×2=10 只；再多 1 只即 11 只必有某盒 ≥3 只。' },
+  { id:'dm08', type:'single', tag:'关系', q:'A={1,2,3}，R={(1,1),(2,2),(3,3),(1,2)}。R 是（ ）', opts:['等价关系','偏序关系','既非等价也非偏序','函数'], answer:1, explain:'自反、反对称、传递都成立，所以是偏序关系；但不对称（缺 (2,1)），不是等价关系。' },
+  { id:'dm09', type:'single', tag:'关系', q:'A={1,2,3}，R={(1,1),(2,2),(3,3),(1,2),(2,1)} 的商集 A/R 是（ ）', opts:['{{1,2},{3}}','{{1},{2},{3}}','{{1,2,3}}','{{1},{2,3}}'], answer:0, explain:'1 与 2 互相有关系，属于同一等价类 {1,2}；3 只与自己有关，单独成类 {3}。' },
+  { id:'dm10', type:'single', tag:'图', q:'无向图的所有顶点度数之和等于（ ）', opts:['边数 m','2m','m−1','2m−1'], answer:1, explain:'握手定理：Σdeg(v)=2m；因此奇度顶点个数必为偶数。' },
+  { id:'dm11', type:'single', tag:'图', q:'一个连通无向图存在欧拉回路的充要条件是（ ）', opts:['恰有两个奇度顶点','所有顶点度数都是偶数','所有顶点度数都是奇数','图是完全图'], answer:1, explain:'连通且全为偶度 ⇒ 欧拉回路；恰有两个奇度顶点 ⇒ 存在欧拉通路（不是回路）。' },
+  { id:'dm12', type:'single', tag:'图', q:'完全图 K₄ 的色数 χ(K₄) =（ ）', opts:['2','3','4','5'], answer:2, explain:'K₄ 每两个顶点都相邻，必须用 4 种不同颜色，所以色数为 4。' },
+  { id:'dm13', type:'single', tag:'树', q:'一棵有 10 个顶点的树有（ ）条边。', opts:['8','9','10','11'], answer:1, explain:'树的 n 个顶点有 n−1 条边，即 9 条。' },
+  { id:'dm14', type:'single', tag:'树', q:'一棵满 3 叉树有 4 个内部结点，它的叶子数是（ ）', opts:['8','9','10','12'], answer:1, explain:'满 m 叉树 L=(m−1)i+1=(3−1)×4+1=9。' },
+  { id:'dm15', type:'single', tag:'树', q:'用哈夫曼算法合并权值 1、2、3、4，得到的带权路径长度 WPL 是（ ）', opts:['17','18','19','20'], answer:2, explain:'合并 1+2=3，再合并 3+3=6，再合并 4+6=10。编码长度：4→1，3→2，1、2→3；WPL=4×1+3×2+1×3+2×3=19。' },
+  { id:'dm16', type:'fill', tag:'集合', q:'集合 A={1,2,3} 的幂集 P(A) 共有 ____ 个元素。', accept:['8','八','2^3'], explain:'|P(A)|=2^{|A|}=2³=8。' },
+  { id:'dm17', type:'fill', tag:'计数', q:'5 个不同的球放入 3 个不同的盒子（每盒球数不限），共有 ____ 种放法。', accept:['243','3^5','3⁵'], explain:'每个球有 3 种选择，共 3⁵=243 种。' },
+  { id:'dm18', type:'fill', tag:'计数', q:'6 个相同的球放入 3 个不同的盒子（允许空盒），共有 ____ 种放法。', accept:['28','C(8,2)','C8,2'], explain:'隔板法：C(6+3−1, 3−1)=C(8,2)=28。' },
+  { id:'dm19', type:'fill', tag:'图', q:'一个连通平面图有 6 个顶点、8 条边，它的面数 f = ____（含外部面）。', accept:['4','四'], explain:'欧拉公式 v−e+f=2 ⇒ f=2−6+8=4。' },
+  { id:'dm20', type:'fill', tag:'图', q:'握手定理：无向图 G 有 12 条边，则所有顶点度数之和为 ____。', accept:['24'], explain:'Σdeg(v)=2m=24。' },
+  { id:'dm21', type:'multi', tag:'关系', q:'等价关系必须同时满足下列哪些性质？', opts:['自反性','对称性','传递性','反对称性'], answer:[0,1,2], explain:'等价关系 = 自反 + 对称 + 传递；偏序关系 = 自反 + 反对称 + 传递。' },
+  { id:'dm22', type:'judge', tag:'关系', q:'若关系 R 是对称的且传递的，则 R 一定是自反的。', answer:false, explain:'错误。R 可能对某些元素完全没有关系；例如在 {1,2} 上取空关系，它对称且传递，但不含 (1,1)、(2,2)，不是自反的。' },
+  { id:'dm23', type:'short', tag:'图', q:'写出无向连通图 G 存在欧拉通路、欧拉回路的判定条件（握手定理角度）。', ref:'连通无向图 G 存在欧拉回路当且仅当所有顶点的度数都是偶数；存在欧拉通路（不要求回到起点）当且仅当 G 中恰有 0 个或 2 个奇度顶点。当恰有 2 个奇度顶点时，欧拉通路以这两个奇度顶点为端点。', explain:'若图不连通则先要求所有边在同一个连通分量内；有 0 个奇度顶点时欧拉通路退化为欧拉回路。' },
+  { id:'dm24', type:'short', tag:'关系', q:'什么是等价关系？它和集合划分、商集有什么关系？', ref:'定义：集合 A 上的关系 R 若同时满足自反性、对称性、传递性，则称 R 为等价关系。等价关系会把 A 划分成若干个互不相交的等价类（同一类中的元素两两有关系），商集 A/R 就是所有等价类组成的集合；反之，A 的任意一个划分也决定一个等价关系（同块元素有关系）。', explain:'常考：给一个等价关系求等价类与商集，或给划分验证它诱导的等价关系。' },
+  { id:'dm25', type:'short', tag:'树', q:'简述 Kruskal 与 Prim 求最小生成树的基本思路。', ref:'Kruskal：把图中所有边按权值从小到大排序，依次考察每条边，若加入后不形成回路就选入，直到选满 n−1 条边。Prim：从任意一个顶点开始，每次在“已选顶点集合”与“未选顶点集合”之间的边中选权值最小的一条，把对应新顶点加入，直到所有顶点都加入（共加入 n−1 条边）。', explain:'两种都是贪心算法；稠密图常用 Prim，稀疏图常用 Kruskal。' }
+];
+</script>
+<script src="../assets/review.js?v=20261221a"></script>
+<script src="../../assets/ai-assistant.js?v=20261221a" defer></script>
+</body>
+</html>
