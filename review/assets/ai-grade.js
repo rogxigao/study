@@ -3,6 +3,8 @@
  *   ReviewAI.grade({ prompt, images:[dataUrl], onDelta: fn }).then(full => ...)
  *   ReviewAI.readImage(file).then(dataUrl => ...)
  *   ReviewAI.md(text) → 安全 HTML（只处理加粗/行内代码/换行）
+ *
+ * 登录门槛：AI 功能只对已登录账号开放；未登录时会打开账号弹层并提示先登录。
  */
 (function () {
   'use strict';
@@ -36,6 +38,24 @@
     }
     out += inlineMd(rest.slice(last));
     return out;
+  }
+
+  /* ---------- 登录门槛 ---------- */
+  function checkLogin() {
+    return fetch('/api/auth?action=me', { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) { return r.ok; })
+      .catch(function () { return false; });
+  }
+
+  function openLogin() {
+    var trigger = document.querySelector('[data-account-slot] .gh-acc-btn') || document.getElementById('gsync-btn');
+    if (trigger) { try { trigger.click(); } catch (e) {} }
+  }
+
+  function needLoginError(msg) {
+    var e = new Error(msg || '请先登录后再使用 AI 功能');
+    e.needLogin = true;
+    return e;
   }
 
   /* 把用户选择的图片压缩成 JPEG data URL（长边 ≤ 1600px），避免请求过大 */
@@ -74,23 +94,7 @@
     });
   }
 
-  function grade(opts) {
-    opts = opts || {};
-    var prompt = String(opts.prompt || '').trim();
-    var images = Array.isArray(opts.images) ? opts.images.filter(function (x) { return typeof x === 'string' && /^data:image\//.test(x); }) : [];
-    if (!prompt) return Promise.reject(new Error('缺少批改内容'));
-    var content;
-    if (images.length) {
-      content = [{ type: 'text', text: prompt }];
-      images.slice(0, 4).forEach(function (url) { content.push({ type: 'image_url', image_url: { url: url } }); });
-    } else {
-      content = prompt;
-    }
-    var body = {
-      messages: [{ role: 'user', content: content }],
-      page: { title: String(opts.title || document.title || '').slice(0, 160), url: location.href, text: String(opts.pageText || '').slice(0, 4000) }
-    };
-
+  function request(body, opts) {
     var ctrl = null;
     try { ctrl = new AbortController(); } catch (e) {}
     var timedOut = false;
@@ -99,12 +103,17 @@
     var acc = '';
     return fetch('/api/chat', {
       method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
       signal: ctrl ? ctrl.signal : undefined
     }).then(function (res) {
       if (!res.ok) {
         return res.json().catch(function () { return {}; }).then(function (j) {
+          if (res.status === 401 || (j && j.needLogin)) {
+            openLogin();
+            throw needLoginError(j && j.needLogin ? j.error : '');
+          }
           throw new Error((j && j.error) || ('AI 批改请求失败（' + res.status + '）'));
         });
       }
@@ -157,6 +166,31 @@
       clearTimeout(timer);
       if (timedOut) throw new Error('AI 批改超时了，可能是图片太大或网络较慢，请压缩重试');
       throw err;
+    });
+  }
+
+  function grade(opts) {
+    opts = opts || {};
+    var prompt = String(opts.prompt || '').trim();
+    var images = Array.isArray(opts.images) ? opts.images.filter(function (x) { return typeof x === 'string' && /^data:image\//.test(x); }) : [];
+    if (!prompt) return Promise.reject(new Error('缺少批改内容'));
+    var content;
+    if (images.length) {
+      content = [{ type: 'text', text: prompt }];
+      images.slice(0, 4).forEach(function (url) { content.push({ type: 'image_url', image_url: { url: url } }); });
+    } else {
+      content = prompt;
+    }
+    var body = {
+      messages: [{ role: 'user', content: content }],
+      page: { title: String(opts.title || document.title || '').slice(0, 160), url: location.href, text: String(opts.pageText || '').slice(0, 4000) }
+    };
+    return checkLogin().then(function (ok) {
+      if (!ok) {
+        openLogin();
+        throw needLoginError();
+      }
+      return request(body, opts);
     });
   }
 

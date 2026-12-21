@@ -405,6 +405,33 @@ html[data-theme="light"] #aia-root {
 }
 #aia-send:disabled { opacity: .45; cursor: default; }
 
+/* 未登录提示 */
+#aia-gate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  padding: 28px 22px;
+  text-align: center;
+}
+#aia-gate[hidden] { display: none !important; }
+.aia-gate-ico { font-size: 26px; line-height: 1; }
+.aia-gate-title { font-size: 15px; font-weight: 700; color: var(--aia-ink); }
+.aia-gate-sub { font-size: 12.5px; color: var(--aia-ink2); margin: 0; line-height: 1.7; }
+#aia-gate-btn {
+  margin-top: 6px;
+  height: 38px;
+  padding: 0 20px;
+  border: none;
+  border-radius: 10px;
+  background: var(--aia-accent);
+  color: var(--aia-fab-ink);
+  font: 600 13.5px/1 var(--aia-sans);
+  cursor: pointer;
+}
+
 /* 小屏 */
 @media (max-width: 520px) {
   #aia-panel { width: 100vw; border-left: none; }

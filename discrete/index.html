@@ -1020,7 +1020,7 @@ input[type=range]::-moz-range-thumb{border-color:#0F0F0F}
 
 </style>
 <link rel="stylesheet" href="../assets/account.css?v=20261221b">
-<link rel="stylesheet" href="../assets/ai-assistant.css?v=20261221a">
+<link rel="stylesheet" href="../assets/ai-assistant.css?v=20261221b">
 <script id="gahaga-sync">
 /* gahaga 进度同步 v2（邮箱账号）— 注入到课程页 <head> 末尾，占位符 discrete / dm.rosen.v1 由 tools/inject-sync.js 替换 */
 (function () {
@@ -1272,6 +1272,7 @@ input[type=range]::-moz-range-thumb{border-color:#0F0F0F}
   function afterLogin(email) {
     me = email;
     setUser(email);
+    try { window.dispatchEvent(new CustomEvent('gh-account-change', { detail: { email: me } })); } catch (e) {}
     fetch(API).then(function (res) {
       if (!res.ok) throw new Error('pull ' + res.status);
       return res.json();
@@ -1326,7 +1327,7 @@ input[type=range]::-moz-range-thumb{border-color:#0F0F0F}
   }
 
   /* ---------- 面板 ---------- */
-  var mode = 'login';   // login | register | reset
+  var mode = 'login';   // login | register
 
   function el(tag) { return document.createElement(tag); }
 
@@ -1334,25 +1335,18 @@ input[type=range]::-moz-range-thumb{border-color:#0F0F0F}
 
   function applyMode() {
     var isLogin = mode === 'login';
-    var codeRow = document.getElementById('gs-code-row');
-    if (codeRow) codeRow.hidden = isLogin;
-    var sendBtn = document.getElementById('gs-send');
-    if (sendBtn) sendBtn.hidden = isLogin;
-    var forgot = document.getElementById('gs-forgot');
-    if (forgot) forgot.hidden = !isLogin;
     var sw = document.getElementById('gs-switch');
     if (sw) sw.textContent = isLogin ? '没有账号？注册' : '已有账号？去登录';
     var pri = document.getElementById('gs-primary');
-    if (pri) pri.textContent = isLogin ? '登录' : (mode === 'register' ? '验证并注册' : '重设密码并登录');
+    if (pri) pri.textContent = isLogin ? '登录' : '注册并登录';
     var title = document.getElementById('gs-title');
-    if (title) title.textContent = isLogin ? '邮箱登录' : (mode === 'register' ? '注册新账号' : '重设密码');
+    if (title) title.textContent = isLogin ? '邮箱登录' : '注册新账号';
     var pass = document.getElementById('gs-pass');
     if (pass) pass.setAttribute('autocomplete', isLogin ? 'current-password' : 'new-password');
   }
 
-  function handleAuthResult(r, isSend) {
+  function handleAuthResult(r) {
     if (!r.ok) { setMsg(r.j.error || ('出错了（' + r.status + '）')); return; }
-    if (isSend) { setMsg(r.j.message || '验证码已发送'); return; }
     setMsg('登录成功，正在合并进度…');
     afterLogin(r.j.email || document.getElementById('gs-email').value.trim().toLowerCase());
   }
@@ -1368,12 +1362,11 @@ input[type=range]::-moz-range-thumb{border-color:#0F0F0F}
         '<button type="button" class="gh-acc-close" id="gs-close" aria-label="关闭">✕</button>' +
         '<div class="guest-only">' +
           '<h4 id="gs-title">邮箱登录</h4>' +
-          '<p class="sub">登录后跨设备同步本页学习进度；gahaga.eu.cc 与 gahagahaga.eu.cc 账号互通，但需各登一次。</p>' +
+          '<p class="sub">用邮箱注册 / 登录：注册不需要验证码，登录后跨设备同步本页进度并使用 AI 小助手；两站账号互通，但需各登一次。</p>' +
           '<input id="gs-email" type="email" placeholder="邮箱" autocomplete="username" inputmode="email" spellcheck="false">' +
           '<input id="gs-pass" type="password" placeholder="密码（至少 8 位）" autocomplete="current-password">' +
-          '<div class="gh-acc-row" id="gs-code-row" hidden><input id="gs-code" type="text" inputmode="numeric" maxlength="6" placeholder="6 位验证码" autocomplete="one-time-code"><button type="button" id="gs-send">发送验证码</button></div>' +
           '<button type="button" class="pri" id="gs-primary">登录</button>' +
-          '<div class="gh-acc-links"><a id="gs-switch">没有账号？注册</a><a id="gs-forgot">忘记密码</a></div>' +
+          '<div class="gh-acc-links"><a id="gs-switch">没有账号？注册</a></div>' +
           '<p id="gs-msg"></p>' +
         '</div>' +
         '<div class="user-only">' +
@@ -1418,35 +1411,17 @@ input[type=range]::-moz-range-thumb{border-color:#0F0F0F}
       setMsg('');
       applyMode();
     };
-    document.getElementById('gs-forgot').onclick = function () {
-      mode = 'reset';
-      setMsg('');
-      applyMode();
-    };
-
-    document.getElementById('gs-send').onclick = function () {
-      var email = document.getElementById('gs-email').value.trim().toLowerCase();
-      if (!email) { setMsg('先填邮箱'); return; }
-      var btn = this; btn.disabled = true;
-      var purpose = mode === 'reset' ? 'reset' : 'register';
-      authPost('send', { email: email, purpose: purpose }).then(function (r) {
-        if (r.ok) setMsg(r.j.message || '验证码已发送，10 分钟内有效', true);
-        else { setMsg(r.j.error || ('发送失败（' + r.status + '）')); }
-        btn.disabled = false;
-      }).catch(function () { setMsg('网络不通，稍后再试'); btn.disabled = false; });
-    };
-
     document.getElementById('gs-primary').onclick = function () {
       var email = document.getElementById('gs-email').value.trim().toLowerCase();
       var pass = document.getElementById('gs-pass').value;
-      var code = document.getElementById('gs-code').value.trim();
       if (!email) { setMsg('先填邮箱'); return; }
       if (!pass) { setMsg('先填密码'); return; }
-      if (mode !== 'login' && !code) { setMsg('先点「发送验证码」并填入邮箱里的 6 位码'); return; }
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { setMsg('邮箱格式不对'); return; }
+      if (mode === 'register' && pass.length < 8) { setMsg('密码至少 8 位'); return; }
       var btn = this; btn.disabled = true;
-      var act = mode === 'login' ? 'login' : (mode === 'register' ? 'register' : 'reset');
-      authPost(act, { email: email, password: pass, code: code }).then(function (r) {
-        handleAuthResult(r, false);
+      var act = mode === 'login' ? 'login' : 'register';
+      authPost(act, { email: email, password: pass }).then(function (r) {
+        handleAuthResult(r);
         if (!r.ok) btn.disabled = false;
       }).catch(function () { setMsg('网络不通，稍后再试'); btn.disabled = false; });
     };
@@ -1462,6 +1437,7 @@ input[type=range]::-moz-range-thumb{border-color:#0F0F0F}
         status = 'guest';
         closePanel();
         paint();
+        try { window.dispatchEvent(new CustomEvent('gh-account-change', { detail: { email: '' } })); } catch (e) {}
       }).catch(function () {});
     };
 
@@ -9633,6 +9609,6 @@ var FLAW = [
 
 </script>
 <script>boot();</script>
-<script src="../assets/ai-assistant.js?v=20261221a" defer></script>
+<script src="../assets/ai-assistant.js?v=20261221b" defer></script>
 </body>
 </html>

@@ -13,6 +13,10 @@
  * POST /api/chat
  *   体 { messages: [{role, content}], page: { title, url, text } }
  *   → 透传上游的 SSE 流（text/event-stream）；出错时返回 JSON { error }
+ *
+ * 登录门槛：必须已登录邮箱账号（cookie gh_sess，/api/auth 种下）。
+ *   未登录 → 401 { error: '请先登录后再使用 AI 功能', needLogin: true }
+ *   会话校验读 KV 绑定 PROGRESS（键 s:<sha256(token)>）。
  */
 
 const MAX_MESSAGES = 24;
@@ -29,6 +33,10 @@ export async function onRequest(context) {
     return new Response(null, { status: 204, headers: { Allow: 'POST, OPTIONS' } });
   }
   if (request.method !== 'POST') return json({ error: '方法不支持' }, 405);
+
+  // 登录门槛：AI 功能只对已登录账号开放
+  const sess = await getSession(env, request);
+  if (!sess) return json({ error: '请先登录后再使用 AI 功能', needLogin: true }, 401);
 
   if (!env || !env.AI_API_KEY || !env.AI_BASE_URL || !env.AI_MODEL) {
     return json({
@@ -151,6 +159,33 @@ function chatUrl(base) {
   const b = String(base || '').trim().replace(/\/+$/, '');
   if (/\/chat\/completions$/.test(b)) return b;
   return b + '/chat/completions';
+}
+
+/* ---------- 登录会话校验（与 auth.js 同一套 gh_sess） ---------- */
+
+function getCookie(req, name) {
+  const raw = req.headers.get('cookie') || '';
+  for (const part of raw.split(';')) {
+    const i = part.indexOf('=');
+    if (i < 0) continue;
+    if (part.slice(0, i).trim() === name) return decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return '';
+}
+
+async function sha256hex(s) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+
+async function getSession(env, req) {
+  if (!env || !env.PROGRESS) return null;
+  const token = getCookie(req, 'gh_sess');
+  if (!token || token.length < 20) return null;
+  const th = await sha256hex(token);
+  const s = await env.PROGRESS.get(`s:${th}`, 'json');
+  if (!s || !s.email || s.exp < Date.now()) return null;
+  return { email: s.email };
 }
 
 function json(obj, status = 200) {

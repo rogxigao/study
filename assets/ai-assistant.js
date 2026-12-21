@@ -43,6 +43,12 @@
     '      <button id="aia-close" type="button" title="关闭" aria-label="关闭">✕</button>',
     '    </div>',
     '  </header>',
+    '  <div id="aia-gate" hidden>',
+    '    <div class="aia-gate-ico" aria-hidden="true">🔒</div>',
+    '    <div class="aia-gate-title">AI 小助手需要登录后使用</div>',
+    '    <p class="aia-gate-sub">用邮箱注册 / 登录账号即可解锁，注册不需要验证码。</p>',
+    '    <button id="aia-gate-btn" type="button">去登录 / 注册</button>',
+    '  </div>',
     '  <div id="aia-msgs"></div>',
     '  <div id="aia-quote">',
     '    <div class="aia-quote-top"><span>已引用选中内容</span><button id="aia-quote-x" type="button" aria-label="取消引用">✕</button></div>',
@@ -60,6 +66,24 @@
   var fab = el('aia-fab'), panel = el('aia-panel'), msgsEl = el('aia-msgs'),
       subEl = el('aia-sub'), input = el('aia-input'), sendBtn = el('aia-send'),
       selBtn = el('aia-sel-btn'), quoteBox = el('aia-quote'), quoteText = el('aia-quote-text');
+
+  // ---------- 登录门槛 ----------
+  var userEmail = '';
+
+  function checkLogin() {
+    return fetch('/api/auth?action=me', { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { userEmail = (j && j.ok && j.email) || ''; return userEmail; })
+      .catch(function () { return userEmail; });
+  }
+
+  function applyGate() {
+    var gate = el('aia-gate');
+    var logged = !!userEmail;
+    if (gate) gate.hidden = logged;
+    msgsEl.hidden = !logged;
+    el('aia-inputbar').hidden = !logged;
+  }
 
   // 账号入口已移到页头右上角，右下角只保留 AI 按钮，不再避让。
   function updateShift() { root.dataset.shift = 'false'; }
@@ -187,8 +211,12 @@
     root.dataset.open = 'true';
     try { panel.inert = false; } catch (e) {}
     if (sel) setQuote(sel);
-    setTimeout(function () { input.focus(); }, 260);
+    applyGate();
     scrollBottom();
+    checkLogin().then(function () {
+      applyGate();
+      if (userEmail) setTimeout(function () { input.focus(); }, 260);
+    });
   }
   function closePanel() {
     root.dataset.open = 'false';
@@ -199,6 +227,7 @@
   // ---------- 发送 ----------
   function send() {
     if (busy) return;
+    if (!userEmail) { openPanel(); return; }
     var text = input.value.trim();
     if (!text) return;
     var content = text;
@@ -243,7 +272,13 @@
     }).then(function (res) {
       if (!res.ok) {
         return res.json().catch(function () { return {}; }).then(function (j) {
-          throw new Error((j && j.error) || ('请求失败（' + res.status + '）'));
+          var err = new Error((j && j.error) || ('请求失败（' + res.status + '）'));
+          if (res.status === 401 && j && j.needLogin) {
+            userEmail = '';
+            applyGate();
+            err.needLogin = true;
+          }
+          throw err;
         });
       }
       var ctype = res.headers.get('content-type') || '';
@@ -304,6 +339,10 @@
       }
     }).catch(function (err) {
       if (timer) clearTimeout(timer);
+      if (err && err.needLogin) {
+        assistantEl.remove();
+        return;
+      }
       if (err && err.name === 'AbortError' && timedOut) {
         if (acc.trim()) {
           messages.push({ role: 'assistant', content: acc });
@@ -346,6 +385,14 @@
 
   // ---------- 事件 ----------
   fab.addEventListener('click', function () { openPanel(); });
+  el('aia-gate-btn').addEventListener('click', function () {
+    var trigger = document.querySelector('[data-account-slot] .gh-acc-btn') || document.getElementById('gsync-btn');
+    if (trigger) { closePanel(); trigger.click(); }
+  });
+  window.addEventListener('gh-account-change', function (e) {
+    userEmail = (e && e.detail && e.detail.email) || '';
+    applyGate();
+  });
   el('aia-close').addEventListener('click', closePanel);
   el('aia-clear').addEventListener('click', function () {
     messages = [];
@@ -446,5 +493,7 @@
 
   // ---------- 初始化 ----------
   subEl.textContent = document.title || location.pathname;
+  applyGate();
+  checkLogin().then(applyGate);
   renderAll();
 })();

@@ -1,5 +1,5 @@
 /* 全站账号入口（非进度同步页面用）：右上角「登录 / 注册」+ 弹层
- * 接口：/api/auth?action=send|register|login|reset|logout|me
+ * 接口：/api/auth?action=register|login|logout|me
  * 带进度同步的课程页（cs/discrete/math/mcm）由 sync-client.js 接管，不加载本文件。
  */
 (function () {
@@ -29,15 +29,11 @@
     '  <button type="button" class="gh-acc-close" id="gh-acc-close" aria-label="关闭">✕</button>',
     '  <div class="guest-only">',
     '    <h4 id="gh-acc-title">邮箱登录</h4>',
-    '    <p class="gh-sub">用邮箱登录 / 注册课程精读账号；两站（gahaga.eu.cc 与 gahagahaga.eu.cc）账号互通，但需各登一次。</p>',
+    '    <p class="gh-sub">用邮箱注册 / 登录：注册不需要验证码，登录后可使用 AI 小助手；两站（gahaga.eu.cc 与 gahagahaga.eu.cc）账号互通，但需各登一次。</p>',
     '    <input id="gh-acc-email" type="email" placeholder="邮箱" autocomplete="username" inputmode="email" spellcheck="false">',
     '    <input id="gh-acc-pass" type="password" placeholder="密码（至少 8 位）" autocomplete="current-password">',
-    '    <div class="gh-acc-row" id="gh-acc-code-row" hidden>',
-    '      <input id="gh-acc-code" type="text" inputmode="numeric" maxlength="6" placeholder="6 位验证码" autocomplete="one-time-code">',
-    '      <button type="button" id="gh-acc-send">发送验证码</button>',
-    '    </div>',
     '    <button type="button" class="gh-pri" id="gh-acc-primary">登录</button>',
-    '    <div class="gh-acc-links"><button type="button" id="gh-acc-switch">没有账号？注册</button><button type="button" id="gh-acc-forgot">忘记密码</button></div>',
+    '    <div class="gh-acc-links"><button type="button" id="gh-acc-switch">没有账号？注册</button></div>',
     '    <p class="gh-acc-msg" id="gh-acc-msg"></p>',
     '  </div>',
     '  <div class="user-only">',
@@ -80,12 +76,9 @@
   }
   function applyMode() {
     var isLogin = state.mode === 'login';
-    el('gh-acc-code-row').hidden = isLogin;
-    el('gh-acc-send').hidden = isLogin;
-    el('gh-acc-forgot').hidden = !isLogin;
     el('gh-acc-switch').textContent = isLogin ? '没有账号？注册' : '已有账号？去登录';
-    el('gh-acc-primary').textContent = isLogin ? '登录' : (state.mode === 'register' ? '验证并注册' : '重设密码并登录');
-    el('gh-acc-title').textContent = isLogin ? '邮箱登录' : (state.mode === 'register' ? '注册新账号' : '重设密码');
+    el('gh-acc-primary').textContent = isLogin ? '登录' : '注册并登录';
+    el('gh-acc-title').textContent = isLogin ? '邮箱登录' : '注册新账号';
     el('gh-acc-pass').setAttribute('autocomplete', isLogin ? 'current-password' : 'new-password');
     pop.setAttribute('data-view', state.email ? 'user' : 'guest');
   }
@@ -123,33 +116,17 @@
     state.mode = state.mode === 'login' ? 'register' : 'login';
     setMsg(''); applyMode();
   });
-  el('gh-acc-forgot').addEventListener('click', function () {
-    state.mode = 'reset'; setMsg(''); applyMode();
-  });
-  el('gh-acc-send').addEventListener('click', function () {
-    var email = el('gh-acc-email').value.trim().toLowerCase();
-    if (!email) { setMsg('先填邮箱'); return; }
-    if (state.busy) return;
-    state.busy = true; this.disabled = true; setMsg('发送中…', true);
-    api('send', { email: email, purpose: state.mode === 'reset' ? 'reset' : 'register' }).then(function (r) {
-      state.busy = false; el('gh-acc-send').disabled = false;
-      if (r.ok) setMsg(r.j.message || '验证码已发送，10 分钟内有效', true);
-      else setMsg(r.j.error || ('发送失败（' + r.status + '）'));
-    }).catch(function () { state.busy = false; el('gh-acc-send').disabled = false; setMsg('网络不通，稍后再试'); });
-  });
   el('gh-acc-primary').addEventListener('click', function () {
     var email = el('gh-acc-email').value.trim().toLowerCase();
     var pass = el('gh-acc-pass').value;
-    var code = el('gh-acc-code').value.trim();
     if (!email) { setMsg('先填邮箱'); return; }
     if (!pass) { setMsg('先填密码'); return; }
-    if (state.mode !== 'login' && !code) { setMsg('先点「发送验证码」并填入邮箱里的 6 位码'); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { setMsg('邮箱格式不对'); return; }
+    if (state.mode === 'register' && pass.length < 8) { setMsg('密码至少 8 位'); return; }
     if (state.busy) return;
     state.busy = true; this.disabled = true; setMsg('请稍候…', true);
-    var act = state.mode === 'login' ? 'login' : state.mode;
-    var body = { email: email, password: pass };
-    if (state.mode !== 'login') body.code = code;
-    api(act, body).then(function (r) {
+    var act = state.mode === 'login' ? 'login' : 'register';
+    api(act, { email: email, password: pass }).then(function (r) {
       state.busy = false; el('gh-acc-primary').disabled = false;
       if (r.ok) afterLogin(r.j.email || email);
       else setMsg(r.j.error || ('操作失败（' + r.status + '）'));
@@ -170,8 +147,7 @@
     if (e.key !== 'Enter') return;
     var t = e.target;
     if (!t || t.tagName !== 'INPUT') return;
-    if (t.id === 'gh-acc-code') { e.preventDefault(); el('gh-acc-primary').click(); }
-    else if (t.id === 'gh-acc-pass') { e.preventDefault(); el('gh-acc-primary').click(); }
+    if (t.id === 'gh-acc-pass' || t.id === 'gh-acc-email') { e.preventDefault(); el('gh-acc-primary').click(); }
   });
 
   paintButtons();
