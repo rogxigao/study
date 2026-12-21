@@ -20,7 +20,7 @@
  */
 
 const EMAIL_RE = /^[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}$/;
-const PBKDF2_ITER = 120000;
+const PBKDF2_ITER = 100000; // Cloudflare Workers WebCrypto 上限 100000
 const SESS_TTL = 30 * 24 * 3600; // 秒
 const COOKIE = 'gh_sess';
 
