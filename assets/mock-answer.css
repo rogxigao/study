@@ -1,5 +1,6 @@
 /* C语言模拟考：顶部总览条 + 逐题作答框（上传代码 / 粘贴 / 拍照）+ AI 判题结果 */
 .ma-bar{margin:0 0 22px;padding:14px 16px 12px;background:var(--surface,#fff);border:1px solid var(--line,#E6E1D6);border-radius:12px}
+.ma-bar-btns{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .ma-bar-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .ma-bar-title{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-width:0}
 .ma-bar-title b{font-family:var(--serif,Georgia,"Songti SC",serif);font-size:18px;font-weight:600;color:var(--ink,#17181A)}
@@ -45,7 +46,7 @@
   .ma-btn.pri,.ma-btn.pri:hover{color:#141416}
 }
 .ma-hint{flex:1 1 150px;min-width:0;font-size:11px;line-height:1.5;color:var(--ink3,#8B8C90)}
-.ma-ans-bar [data-submit]{margin-left:auto}
+.ma-ans-bar .ma-btn.pri{margin-left:auto}
 
 .ma-msg{margin:7px 0 0;font-size:12px;line-height:1.65;color:var(--amber,#93651A);overflow-wrap:anywhere}
 .ma-msg:empty{display:none}
@@ -66,8 +67,36 @@
 .ma-body{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink,#17181A)}
 .ma-body strong{font-weight:600;color:var(--ink,#17181A)}
 .ma-body code{font-family:var(--mono,Consolas,monospace);background:var(--s2,#F4F1EA);border:1px solid var(--line,#E6E1D6);padding:0 4px;border-radius:4px;font-size:.92em}
-.ma-body pre.ai-code{margin:8px 0;padding:9px 11px;background:var(--s2,#F4F1EA);border:1px solid var(--line,#E6E1D6);border-radius:8px;overflow-x:auto;white-space:pre;font:12px/1.65 var(--mono,"Cascadia Mono",Consolas,monospace);color:var(--ink,#17181A)}
-.ma-body pre.ai-code code{background:none;border:0;padding:0;font-size:inherit}
+.ma-body pre.ai-code,.ma-ref pre.ai-code{margin:8px 0;padding:9px 11px;background:var(--s2,#F4F1EA);border:1px solid var(--line,#E6E1D6);border-radius:8px;overflow-x:auto;white-space:pre;font:12px/1.65 var(--mono,"Cascadia Mono",Consolas,monospace);color:var(--ink,#17181A)}
+.ma-body pre.ai-code code,.ma-ref pre.ai-code code{background:none;border:0;padding:0;font-size:inherit}
+
+/* OJ 判题结果 */
+.ma-judge{margin-top:10px;padding:11px 13px 10px;border:1px solid var(--line,#E6E1D6);border-radius:10px;background:var(--surface,#fff);font-size:13px;line-height:1.75;color:var(--ink,#17181A)}
+.ma-judge[hidden]{display:none !important}
+.ma-judge .ma-body{font-size:12.5px;color:var(--ink2,#4B4D52)}
+.ma-chips{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 8px}
+.ma-chip{display:inline-flex;align-items:center;font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;line-height:1.6;background:var(--s2,#F4F1EA);color:var(--ink2,#4B4D52);white-space:nowrap}
+.ma-chip.ok{background:var(--soft,#E4EDE9);color:var(--accent,#24483E)}
+.ma-chip.bad{background:#F7E3E0;color:#B4443A}
+.ma-k{display:block;font-size:10.5px;letter-spacing:.08em;color:var(--ink3,#8B8C90);font-weight:600;margin:8px 0 3px}
+.ma-judge-pre{margin:0;padding:9px 10px;border-radius:8px;background:var(--s2,#F4F1EA);border:1px solid var(--line,#E6E1D6);font:12px/1.6 var(--mono,"Cascadia Mono",Consolas,monospace);white-space:pre-wrap;overflow-wrap:anywhere;overflow-x:auto;color:var(--ink,#17181A)}
+.ma-case{margin:8px 0 0;padding:7px 9px 8px;border:1px solid var(--line,#E6E1D6);border-radius:8px;background:var(--s2,#F4F1EA)}
+.ma-case>summary{cursor:pointer;font-size:12px;font-weight:600;color:#B4443A;list-style:none}
+.ma-case>summary::-webkit-details-marker{display:none}
+.ma-case>summary::before{content:"▸ "}
+.ma-case[open]>summary::before{content:"▾ "}
+.ma-case-grid{display:grid;gap:6px;margin-top:6px;min-width:0}
+.ma-case-grid>div{min-width:0}
+.ma-case pre{margin:0;padding:6px 8px;background:var(--surface,#fff);border:1px solid var(--line,#E6E1D6);border-radius:6px;font:12px/1.55 var(--mono,"Cascadia Mono",Consolas,monospace);white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;color:var(--ink,#17181A)}
+.ma-note-line{margin:8px 0 0;font-size:11.5px;color:var(--ink3,#8B8C90)}
+.ma-judge-act{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.ma-ref{margin-top:9px;padding:9px 10px 4px;border-radius:8px;background:var(--s2,#F4F1EA);border:1px solid var(--line,#E6E1D6)}
+.ma-ref-h{font-size:10.5px;letter-spacing:.1em;font-weight:600;color:var(--accent,#24483E)}
+.ma-ref-note{margin:6px 0 0;font-size:12.5px;line-height:1.75;color:var(--ink2,#4B4D52)}
+@media (prefers-color-scheme:dark){
+  .ma-chip.bad,.ma-case>summary{color:#E39A90}
+  .ma-chip.bad{background:#33201E}
+}
 
 /* 题号导航：作答/批改状态 */
 .nav a.is-ans{background:var(--s2,#F4F1EA);color:var(--ink2,#4B4D52)}
@@ -81,10 +110,15 @@
 
 @media (max-width:560px){
   .ma-bar{padding:12px 12px 10px}
+  .ma-bar-btns{width:100%}
+  .ma-bar-btns .ma-btn{flex:1 1 auto;padding:8px 10px}
   .ma-ans{padding:10px 10px 9px}
   .ma-ans-bar{gap:6px}
   .ma-ans-bar .ma-hint{display:none}
-  .ma-ans-bar [data-submit]{flex:1 1 100%;order:9;margin-left:0;padding:9px 11px}
+  .ma-ans-bar [data-judge]{flex:1 1 40%;order:10;margin-left:0;padding:9px 10px}
+  .ma-ans-bar [data-ai].ma-ai{flex:1 1 40%;order:9;margin-left:0;padding:9px 10px}
+  .ma-ans-bar [data-ai].pri{order:9;flex:1 1 100%;margin-left:0;padding:9px 11px}
   .ma-bar-sub{font-size:12px}
   .ma-res-note{margin-left:0;flex-basis:100%}
+  .ma-judge{padding:10px 10px 9px}
 }
