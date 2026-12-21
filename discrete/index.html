@@ -1019,27 +1019,31 @@ input[type=range]::-moz-range-thumb{border-color:#0F0F0F}
 @media print{.ex-mark,.ex-tools{display:none!important}}
 
 </style>
+<link rel="stylesheet" href="../assets/ai-assistant.css?v=20261221a">
 <script id="gahaga-sync">
-/* gahaga 进度同步 v1 — 注入到课程页 <head> 末尾，占位符 discrete / dm.rosen.v1 由 tools/inject-sync.js 替换 */
+/* gahaga 进度同步 v2（邮箱账号）— 注入到课程页 <head> 末尾，占位符 discrete / dm.rosen.v1 由 tools/inject-sync.js 替换 */
 (function () {
   var SITE = 'discrete';
   var DATA_KEY = 'dm.rosen.v1';
   var META_KEY = 'gahaga.sync.meta.' + SITE;
-  var CODE_KEY = 'gahaga.sync.code';
+  var USER_KEY = 'gahaga.sync.user';
   var API = '/api/progress?site=' + SITE;
+  var AUTH = '/api/auth?action=';
   var origSet = Storage.prototype.setItem;
 
   function readMeta() { try { return JSON.parse(localStorage.getItem(META_KEY)) || {}; } catch (e) { return {}; } }
   function writeMeta(m) { try { origSet.call(localStorage, META_KEY, JSON.stringify(m)); } catch (e) {} }
-  function getCode() { try { return localStorage.getItem(CODE_KEY) || ''; } catch (e) { return ''; } }
+  function getUser() { try { return localStorage.getItem(USER_KEY) || ''; } catch (e) { return ''; } }
+  function setUser(u) { try { if (u) origSet.call(localStorage, USER_KEY, u); else localStorage.removeItem(USER_KEY); } catch (e) {} }
   function readData() { try { return JSON.parse(localStorage.getItem(DATA_KEY)) || {}; } catch (e) { return {}; } }
   function writeData(obj) { try { origSet.call(localStorage, DATA_KEY, JSON.stringify(obj)); } catch (e) {} }
 
   var M = readMeta();
   var lastDoc = readData();
+  var me = getUser();
   var timer = 0;
   var retries = 0;
-  var status = getCode() ? 'idle' : 'off';
+  var status = me ? 'idle' : 'guest';   // guest | idle | syncing | ok | error | conflict | nokv
 
   /* ---------- 合并 ----------
      文档里自带一份 __ts（按叶子路径记录最后修改时间），两边都有 __ts 时按时间取新，
@@ -1149,17 +1153,16 @@ input[type=range]::-moz-range-thumb{border-color:#0F0F0F}
     doc[TS] = ts;
   }
 
-  /* ---------- 启动前拉取：同步 XHR，保证页面读到的是云端最新 ---------- */
+  /* ---------- 启动前拉取：同步 XHR（同源自动带 cookie） ---------- */
   function pullAtBoot() {
-    var c = getCode();
-    if (!c) return;
     try {
       var x = new XMLHttpRequest();
       x.open('GET', API, false);
-      x.setRequestHeader('x-sync-key', c);
       x.timeout = 3500;
       x.send(null);
-      if (x.status !== 200) { status = x.status === 503 ? 'nokv' : 'error'; return; }
+      if (x.status === 401) { status = 'guest'; me = ''; setUser(''); return; }
+      if (x.status === 503) { status = 'nokv'; return; }
+      if (x.status !== 200) { status = 'error'; return; }
       var r = JSON.parse(x.responseText || '{}');
       var remote = r.data && typeof r.data === 'object' ? r.data : null;
       if (!remote) { status = 'idle'; return; }
@@ -1201,28 +1204,32 @@ input[type=range]::-moz-range-thumb{border-color:#0F0F0F}
   };
 
   function schedule() {
-    if (!getCode()) return;
+    if (!me) return;
     clearTimeout(timer);
     timer = setTimeout(push, 1200);
   }
 
   function push(beacon) {
-    var c = getCode();
-    if (!c) return;
+    if (!me) return;
     if (M.dirty === false && !beacon) return;
-    var body = JSON.stringify({ key: c, data: readData() });
+    var body = JSON.stringify({ data: readData() });
     if (beacon === 'beacon' && navigator.sendBeacon) {
       try { navigator.sendBeacon(API, new Blob([body], { type: 'application/json' })); return; } catch (e) {}
     }
     status = 'syncing';
     paint();
-    fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-sync-key': c }, body: body, keepalive: true })
+    fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true })
       .then(function (res) {
+        if (res.status === 401) return { unauthorized: true };
         if (res.status === 409) return res.json().then(function (r) { return { conflict: true, r: r }; });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
       })
       .then(function (r) {
+        if (r.unauthorized) {
+          me = ''; setUser(''); status = 'guest'; paint();
+          return;
+        }
         if (r.conflict) {
           var mc = merge(readData(), r.r.data || {});
           writeData(mc);
@@ -1248,9 +1255,48 @@ input[type=range]::-moz-range-thumb{border-color:#0F0F0F}
       });
   }
 
+  /* ---------- 账号接口 ---------- */
+  function authPost(action, payload) {
+    return fetch(AUTH + action, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload || {})
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (j) {
+        return { ok: res.ok, status: res.status, j: j };
+      });
+    });
+  }
+
+  function afterLogin(email) {
+    me = email;
+    setUser(email);
+    fetch(API).then(function (res) {
+      if (!res.ok) throw new Error('pull ' + res.status);
+      return res.json();
+    }).then(function (r) {
+      var remote = r.data && typeof r.data === 'object' ? r.data : null;
+      var local = readData();
+      var merged = remote ? merge(local, remote) : local;
+      writeData(merged);
+      lastDoc = merged;
+      M.updatedAt = r.updatedAt || 0;
+      M.dirty = true;
+      M.lastSync = Date.now();
+      writeMeta(M);
+      status = 'syncing';
+      paint();
+      push();
+      setTimeout(function () { location.reload(); }, 900);
+    }).catch(function () {
+      status = 'error';
+      paint();
+    });
+  }
+
   /* ---------- 悬浮入口 ---------- */
   var LABEL = {
-    off: '开启同步',
+    guest: '登录同步',
     idle: '同步就绪',
     syncing: '同步中…',
     ok: '已同步',
@@ -1270,116 +1316,197 @@ input[type=range]::-moz-range-thumb{border-color:#0F0F0F}
     var st = document.getElementById('gsync-state');
     if (!btn) return;
     var text = LABEL[status] || '同步';
-    var short = status === 'off' ? '开启同步' : status === 'ok' && M.lastSync ? hhmm(M.lastSync) : text;
+    var short = status === 'guest' ? '登录同步' : (status === 'ok' && M.lastSync ? hhmm(M.lastSync) : text);
     btn.textContent = '☁ ' + short;
-    btn.title = getCode() ? text : '点击设置跨设备同步';
+    btn.title = status === 'guest' ? '点击登录后跨设备同步' : text;
     btn.setAttribute('data-s', status);
-    if (st) st.textContent = getCode() ? text + (M.lastSync ? '（' + new Date(M.lastSync).toLocaleString() + '）' : '') : '尚未开启，粘贴同步码即可跨设备';
+    if (st) st.textContent = me ? (me + ' · ' + text + (M.lastSync ? '（' + new Date(M.lastSync).toLocaleString() + '）' : '')) : '未登录：进度只存在这台设备';
   }
 
-  function hintOnce() {
-    try { if (localStorage.getItem('gahaga.sync.hint') === '1') return; } catch (e) { return; }
-    try { localStorage.setItem('gahaga.sync.hint', '1'); } catch (e) {}
-    setTimeout(function () {
-      var box = document.getElementById('gsync');
-      if (!box || box.querySelector('.gsync-hint')) return;
-      var d = document.createElement('div');
-      d.className = 'gsync-hint';
-      d.textContent = '点这里开启跨设备同步';
-      box.appendChild(d);
-      setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 9000);
-    }, 1200);
+  /* ---------- 面板 ---------- */
+  var mode = 'login';   // login | register | reset
+
+  function el(tag) { return document.createElement(tag); }
+
+  function setMsg(t) { var m = document.getElementById('gs-msg'); if (m) m.textContent = t || ''; }
+
+  function applyMode() {
+    var isLogin = mode === 'login';
+    var codeRow = document.getElementById('gs-code-row');
+    if (codeRow) codeRow.hidden = isLogin;
+    var sendBtn = document.getElementById('gs-send');
+    if (sendBtn) sendBtn.hidden = isLogin;
+    var forgot = document.getElementById('gs-forgot');
+    if (forgot) forgot.hidden = !isLogin;
+    var sw = document.getElementById('gs-switch');
+    if (sw) sw.textContent = isLogin ? '没有账号？注册' : '已有账号？去登录';
+    var pri = document.getElementById('gs-primary');
+    if (pri) pri.textContent = isLogin ? '登录' : (mode === 'register' ? '验证并注册' : '重设密码并登录');
+    var title = document.getElementById('gs-title');
+    if (title) title.textContent = isLogin ? '邮箱登录' : (mode === 'register' ? '注册新账号' : '重设密码');
+    var pass = document.getElementById('gs-pass');
+    if (pass) pass.setAttribute('autocomplete', isLogin ? 'current-password' : 'new-password');
+  }
+
+  function handleAuthResult(r, isSend) {
+    if (!r.ok) { setMsg(r.j.error || ('出错了（' + r.status + '）')); return; }
+    if (isSend) { setMsg(r.j.message || '验证码已发送'); return; }
+    setMsg('登录成功，正在合并进度…');
+    afterLogin(r.j.email || document.getElementById('gs-email').value.trim().toLowerCase());
   }
 
   function ui() {
     if (document.getElementById('gsync')) return;
-    var css = document.createElement('style');
+    var css = el('style');
     css.textContent =
-      '#gsync{position:fixed;right:16px;bottom:16px;z-index:9998;font:12px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#333;}' +
+      '#gsync{position:fixed;right:16px;bottom:16px;z-index:9998;font:12px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#333}' +
       '@media (prefers-color-scheme:dark){#gsync{color:#ddd}}' +
       '#gsync-btn{cursor:pointer;border:1px solid rgba(47,111,94,.45);background:#fff;color:#2f6f5e;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;letter-spacing:.02em;backdrop-filter:blur(8px);box-shadow:0 3px 14px rgba(0,0,0,.14);opacity:.92;transition:opacity .18s,transform .18s}' +
       '#gsync-btn:hover{opacity:1;transform:translateY(-1px)}' +
       '@media (prefers-color-scheme:dark){#gsync-btn{background:#1f2422;color:#8fd0bd;border-color:rgba(143,208,189,.4)}}' +
       '#gsync-btn[data-s="ok"]{color:#2f6f5e}' +
       '#gsync-btn[data-s="error"],#gsync-btn[data-s="conflict"],#gsync-btn[data-s="nokv"]{color:#b4592c;border-color:rgba(200,120,60,.55)}' +
+      '#gsync-btn[data-s="guest"]{color:#2f6f5e}' +
+      '#gsync-panel{position:absolute;right:0;bottom:44px;width:296px;padding:14px;border-radius:14px;background:#fff;border:1px solid rgba(0,0,0,.1);box-shadow:0 10px 34px rgba(0,0,0,.18);color:#1f2421;text-align:left}' +
+      '@media (prefers-color-scheme:dark){#gsync-panel{background:#1e1f22;color:#ddd;border-color:rgba(255,255,255,.12)}}' +
+      '#gsync-panel h4{margin:0 0 4px;font-size:14px;font-weight:600}' +
+      '#gsync-panel .sub{margin:0 0 10px;font-size:11px;line-height:1.6;color:#6b7570}' +
+      '@media (prefers-color-scheme:dark){#gsync-panel .sub{color:#9aa39e}}' +
+      '#gsync-panel input{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid rgba(120,120,120,.4);border-radius:9px;font:12.5px/1.4 inherit;background:transparent;color:inherit;margin-bottom:8px}' +
+      '#gsync-panel .row{display:flex;gap:6px;margin-bottom:8px}' +
+      '#gsync-panel .row input{flex:1;margin-bottom:0;min-width:0}' +
+      '#gsync-panel button{cursor:pointer;padding:8px 12px;border-radius:9px;border:1px solid rgba(120,120,120,.4);background:transparent;color:inherit;font-size:12.5px;white-space:nowrap}' +
+      '#gsync-panel button.pri{background:#2f6f5e;border-color:#2f6f5e;color:#fff;width:100%;font-weight:600}' +
+      '#gsync-panel button:disabled{opacity:.5}' +
+      '#gsync-panel .links{display:flex;justify-content:space-between;margin-top:8px;font-size:11.5px}' +
+      '#gsync-panel .links a{cursor:pointer;color:#2f6f5e;text-decoration:none}' +
+      '@media (prefers-color-scheme:dark){#gsync-panel .links a{color:#8fd0bd}}' +
+      '#gs-msg{margin:8px 0 0;font-size:11.5px;line-height:1.6;color:#b4592c;min-height:1em}' +
+      '#gsync-panel[data-view="user"] .guest-only{display:none}' +
+      '#gsync-panel[data-view="guest"] .user-only{display:none}' +
+      '#gs-email-view{font-size:12.5px;margin:0 0 10px;word-break:break-all}' +
+      '#gsync-panel button.blk{display:block;width:100%;margin-bottom:6px}' +
       '.gsync-hint{position:absolute;right:0;bottom:44px;white-space:nowrap;padding:7px 11px;border-radius:10px;background:#2f6f5e;color:#fff;font-size:12px;box-shadow:0 6px 20px rgba(0,0,0,.2)}' +
       '.gsync-hint:after{content:"";position:absolute;right:22px;bottom:-5px;width:9px;height:9px;background:#2f6f5e;transform:rotate(45deg)}';
-      '#gsync-panel{position:absolute;right:0;bottom:38px;width:280px;padding:12px;border-radius:12px;background:#fff;border:1px solid rgba(0,0,0,.1);box-shadow:0 8px 30px rgba(0,0,0,.16)}' +
-      '@media (prefers-color-scheme:dark){#gsync-panel{background:#1e1f22;border-color:rgba(255,255,255,.12)}}' +
-      '#gsync-panel p{margin:0 0 8px;font-size:12px;line-height:1.6;opacity:.8}' +
-      '#gsync-panel input{width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid rgba(120,120,120,.4);border-radius:8px;font:12px/1.4 inherit;background:transparent;color:inherit;margin-bottom:8px}' +
-      '#gsync-panel button{cursor:pointer;padding:5px 10px;border-radius:8px;border:1px solid rgba(120,120,120,.4);background:transparent;color:inherit;font-size:12px;margin-right:6px}' +
-      '#gsync-panel button.pri{background:#2f6f5e;border-color:#2f6f5e;color:#fff}';
     document.head.appendChild(css);
 
-    var box = document.createElement('div');
+    var box = el('div');
     box.id = 'gsync';
     box.innerHTML =
-      '<div id="gsync-panel" hidden>' +
-      '<p id="gsync-state"></p>' +
-      '<input id="gsync-code" type="text" placeholder="粘贴同步码（16 位以上）" autocomplete="off" spellcheck="false">' +
-      '<div><button class="pri" id="gsync-save">保存并同步</button><button id="gsync-close">关闭</button></div>' +
+      '<div id="gsync-panel" hidden data-view="guest">' +
+        '<p class="sub" id="gsync-state"></p>' +
+        '<div class="guest-only">' +
+          '<h4 id="gs-title">邮箱登录</h4>' +
+          '<p class="sub">进度跟着账号走，换设备用同一个邮箱登录即可。</p>' +
+          '<input id="gs-email" type="email" placeholder="邮箱" autocomplete="username" spellcheck="false">' +
+          '<input id="gs-pass" type="password" placeholder="密码（至少 8 位）" autocomplete="current-password">' +
+          '<div class="row" id="gs-code-row" hidden><input id="gs-code" type="text" inputmode="numeric" maxlength="6" placeholder="6 位验证码"><button type="button" id="gs-send">发送验证码</button></div>' +
+          '<button type="button" class="pri" id="gs-primary">登录</button>' +
+          '<div class="links"><a id="gs-switch">没有账号？注册</a><a id="gs-forgot">忘记密码</a></div>' +
+          '<p id="gs-msg"></p>' +
+        '</div>' +
+        '<div class="user-only">' +
+          '<h4>账号进度同步</h4>' +
+          '<p id="gs-email-view"></p>' +
+          '<button type="button" class="pri blk" id="gs-sync">立即同步</button>' +
+          '<button type="button" class="blk" id="gs-logout">退出登录</button>' +
+          '<p class="sub">退出后进度仍留在这台设备，只是不再上传。</p>' +
+        '</div>' +
       '</div>' +
-      '<button id="gsync-btn" type="button">☁ 同步</button>';
+      '<button id="gsync-btn" type="button">☁ 登录同步</button>';
     document.body.appendChild(box);
 
     document.getElementById('gsync-btn').onclick = function () {
       var p = document.getElementById('gsync-panel');
       p.hidden = !p.hidden;
-      document.getElementById('gsync-code').value = getCode();
+      p.setAttribute('data-view', me ? 'user' : 'guest');
+      document.getElementById('gs-email-view').textContent = me || '';
+      document.getElementById('gs-msg').textContent = '';
+      applyMode();
       paint();
     };
-    document.getElementById('gsync-close').onclick = function () {
-      document.getElementById('gsync-panel').hidden = true;
+
+    document.getElementById('gs-switch').onclick = function () {
+      mode = mode === 'login' ? 'register' : 'login';
+      setMsg('');
+      applyMode();
     };
-    document.getElementById('gsync-save').onclick = function () {
-      var v = document.getElementById('gsync-code').value.trim();
-      if (v && v.length < 16) { alert('同步码至少 16 位，请完整粘贴'); return; }
-      try { v ? origSet.call(localStorage, CODE_KEY, v) : localStorage.removeItem(CODE_KEY); } catch (e) {}
-      if (!v) { status = 'off'; paint(); return; }
-      status = 'syncing';
-      paint();
-      fetch(API, { headers: { 'x-sync-key': v } })
-        .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
-        .then(function (r) {
-          var remote = r.data && typeof r.data === 'object' ? r.data : null;
-          if (remote) {
-            var mg = merge(readData(), remote);
-            writeData(mg);
-            lastDoc = mg;
-            M.updatedAt = r.updatedAt || Date.now();
-            M.dirty = true;
-            writeMeta(M);
-            push();
-            setTimeout(function () { location.reload(); }, 600);
-          } else {
-            M.dirty = true;
-            writeMeta(M);
-            push();
-          }
-        })
-        .catch(function (e) {
-          status = String(e) === '503' ? 'nokv' : 'error';
-          paint();
-          if (status === 'nokv') alert('云端还没配置好存储，稍后再试');
-        });
+    document.getElementById('gs-forgot').onclick = function () {
+      mode = 'reset';
+      setMsg('');
+      applyMode();
     };
+
+    document.getElementById('gs-send').onclick = function () {
+      var email = document.getElementById('gs-email').value.trim().toLowerCase();
+      if (!email) { setMsg('先填邮箱'); return; }
+      var btn = this; btn.disabled = true;
+      var purpose = mode === 'reset' ? 'reset' : 'register';
+      authPost('send', { email: email, purpose: purpose }).then(function (r) {
+        handleAuthResult(r, true);
+        btn.disabled = false;
+      }).catch(function () { setMsg('网络不通，稍后再试'); btn.disabled = false; });
+    };
+
+    document.getElementById('gs-primary').onclick = function () {
+      var email = document.getElementById('gs-email').value.trim().toLowerCase();
+      var pass = document.getElementById('gs-pass').value;
+      var code = document.getElementById('gs-code').value.trim();
+      if (!email) { setMsg('先填邮箱'); return; }
+      if (!pass) { setMsg('先填密码'); return; }
+      if (mode !== 'login' && !code) { setMsg('先点「发送验证码」并填入邮箱里的 6 位码'); return; }
+      var btn = this; btn.disabled = true;
+      var act = mode === 'login' ? 'login' : (mode === 'register' ? 'register' : 'reset');
+      authPost(act, { email: email, password: pass, code: code }).then(function (r) {
+        handleAuthResult(r, false);
+        if (!r.ok) btn.disabled = false;
+      }).catch(function () { setMsg('网络不通，稍后再试'); btn.disabled = false; });
+    };
+
+    document.getElementById('gs-sync').onclick = function () {
+      M.dirty = true; writeMeta(M);
+      push();
+    };
+
+    document.getElementById('gs-logout').onclick = function () {
+      authPost('logout', {}).then(function () {
+        me = ''; setUser('');
+        status = 'guest';
+        document.getElementById('gsync-panel').setAttribute('data-view', 'guest');
+        applyMode();
+        paint();
+      }).catch(function () {});
+    };
+
     paint();
-    if (!getCode()) hintOnce();
+  }
+
+  function hintOnce() {
+    try { if (localStorage.getItem('gahaga.sync.hint2') === '1') return; } catch (e) { return; }
+    try { origSet.call(localStorage, 'gahaga.sync.hint2', '1'); } catch (e) {}
+    setTimeout(function () {
+      var box = document.getElementById('gsync');
+      if (!box || box.querySelector('.gsync-hint')) return;
+      var d = document.createElement('div');
+      d.className = 'gsync-hint';
+      d.textContent = '点这里用邮箱登录，跨设备同步进度';
+      box.appendChild(d);
+      setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 9000);
+    }, 1200);
   }
 
   pullAtBoot();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ui);
   else ui();
-  window.addEventListener('pagehide', function () { if (getCode() && M.dirty) push('beacon'); });
+  if (!me) hintOnce();
+  window.addEventListener('pagehide', function () { if (me && M.dirty) push('beacon'); });
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'hidden' && getCode() && M.dirty) push('beacon');
+    if (document.visibilityState === 'hidden' && me && M.dirty) push('beacon');
   });
   window.__gsync = { pull: pullAtBoot, push: push, state: function () { return status; } };
 })();
 
 </script>
-<link rel="stylesheet" href="../assets/ai-assistant.css?v=20261221a">
 </head>
 <body>
 <div id="rdbar"></div>
