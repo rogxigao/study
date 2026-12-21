@@ -10,8 +10,8 @@
  *
  * 绑定与密钥（两个 Pages 项目都要）：
  *   KV  变量名 PROGRESS   → 命名空间 gahaga-progress
- *   环境变量 RESEND_API_KEY（Secret）
- *   环境变量 RESEND_FROM（可选，默认 "Gahaga <noreply@gahaga.eu.cc>"）
+ *   环境变量 BREVO_API_KEY（Secret）
+ *   环境变量 BREVO_SENDER（可选，默认 rogxigao@gmail.com，需是 Brevo 已验证发件人）
  *
  * KV 键空间：
  *   u:<sha256(email)>           {email, salt, hash, iter, createdAt}
@@ -119,29 +119,35 @@ async function getSession(env, req) {
   return { email: s.email, eh: await sha256hex(s.email), th };
 }
 
-/* ---------- 发信（Resend） ---------- */
+/* ---------- 发信（Brevo SMTP API） ---------- */
 
 async function sendCodeEmail(env, email, code, purpose) {
-  const key = env.RESEND_API_KEY;
-  if (!key) return { ok: false, error: '发信服务未配置（RESEND_API_KEY）' };
-  const from = env.RESEND_FROM || 'Gahaga <noreply@gahaga.eu.cc>';
+  const key = env.BREVO_API_KEY;
+  if (!key) return { ok: false, error: '发信服务未配置（BREVO_API_KEY）' };
+  const senderEmail = env.BREVO_SENDER || 'rogxigao@gmail.com';
+  const senderName = env.BREVO_SENDER_NAME || 'Gahaga';
   const title = purpose === 'reset' ? '重设密码验证码' : '注册验证码';
   const html =
     '<div style="font-family:-apple-system,Segoe UI,PingFang SC,sans-serif;color:#1f2421;line-height:1.7;font-size:14px">' +
     '<p style="color:#0f6e66;letter-spacing:.15em;font-size:11px;margin:0 0 10px">GAHAGA · 学习进度同步</p>' +
     `<p>你的${title}：</p>` +
     `<p style="font:700 28px/1.3 ui-monospace,Consolas,monospace;letter-spacing:.18em;margin:8px 0 14px">${code}</p>` +
-    '<p style="color:#6b7570">10 分钟内有效。如果不是你本人操作，忽略这封邮件即可。</p>' +
+    '<p style="color:#6b7570">10 分钟内有效。如果不是你本人操作，忽略这封邮件即可；验证码也可能在垃圾邮件里。</p>' +
     '</div>';
   try {
-    const res = await fetch('https://api.resend.com/emails', {
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from, to: [email], subject: `【Gahaga】${title} ${code}`, html }),
+      headers: { 'api-key': key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sender: { name: senderName, email: senderEmail },
+        to: [{ email }],
+        subject: `【Gahaga】${title} ${code}`,
+        htmlContent: html,
+      }),
     });
     if (!res.ok) {
       const t = await res.text().catch(() => '');
-      return { ok: false, error: `Resend ${res.status}: ${t.slice(0, 200)}` };
+      return { ok: false, error: `Brevo ${res.status}: ${t.slice(0, 200)}` };
     }
     return { ok: true };
   } catch (e) {
