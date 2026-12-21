@@ -184,7 +184,7 @@ async function actionSend(env, req, body) {
   await env.PROGRESS.put(`otp:${eh}`, JSON.stringify(rec), { expirationTtl: 660 });
 
   const sent = await sendCodeEmail(env, email, code, purpose);
-  if (!sent.ok) return json({ error: '验证码发送失败：' + sent.error }, 502);
+  if (!sent.ok) return json({ error: '验证码发送失败：' + sent.error }, 503);
   return json({ ok: true, message: '验证码已发送，10 分钟内有效' });
 }
 
