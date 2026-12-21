@@ -169,6 +169,20 @@ td .em{font-weight:600}
 .ac-chip button{border:0;background:transparent;color:var(--muted);padding:0 4px;font-size:13px;line-height:1;cursor:pointer;border-radius:50%}
 .ac-chip button:hover{color:var(--danger);background:var(--danger-soft)}
 .ac-empty{font-size:12px;color:var(--muted);padding:4px 0}
+.log-item{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:14px 18px}
+.log-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:9px}
+.log-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.log-meta .em{font-weight:600;color:var(--ink);font-size:12.5px}
+.log-time{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.log-pageline{font-size:11.5px;color:var(--muted);margin-bottom:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.log-body{display:flex;flex-direction:column;gap:8px}
+.log-row{display:flex;gap:8px;font-size:12.8px;line-height:1.75;min-width:0}
+.log-tag{flex:0 0 auto;width:22px;height:22px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;margin-top:2px}
+.log-row.q .log-tag{background:var(--accent-soft);color:var(--accent)}
+.log-row.a .log-tag{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.log-text{white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;max-height:260px;overflow:auto;flex:1 1 auto;min-width:0;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.log-row.q .log-text{max-height:160px}
+.log-note{font-size:11px;color:var(--muted);padding-left:30px}
 
 /* 弹层 / Toast */
 .modal-mask{position:fixed;inset:0;z-index:60;background:rgba(12,16,14,.45);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
@@ -261,6 +275,10 @@ td .em{font-weight:600}
       <button type="button" data-view="users">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         用户管理
+      </button>
+      <button type="button" data-view="ailogs">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg>
+        AI 记录
       </button>
       <button type="button" data-view="access">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/></svg>
@@ -381,6 +399,32 @@ td .em{font-weight:600}
             <span class="info" id="pageNow">1 / 1</span>
             <button class="btn sm" type="button" id="pageNext">下一页</button>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI 对话记录 -->
+    <section id="view-ailogs" hidden>
+      <div class="card card-pad" style="margin-bottom:14px">
+        <div class="card-h"><h3>账号与 AI 对话记录</h3><span class="badge gray">保留 30 天</span></div>
+        <p class="muted" style="margin:0;font-size:12.5px;line-height:1.8">每次账号成功调用 AI 小助手都会记录「提问 + 回答」（含 AI 批改 / AI 讲解 / 安全测试偏离回复），按时间倒序展示，可按账号邮箱筛选。单条记录提问最多保留 2000 字、回答最多 6000 字；含图片时只记文本与「含图片」标记，不保存图片本身。仅管理员可见。</p>
+      </div>
+      <div class="card toolbar">
+        <div class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+          <input class="input" id="logSearch" type="search" placeholder="按账号邮箱筛选，如 rogxigao" autocomplete="off" spellcheck="false">
+        </div>
+        <button class="btn" type="button" id="btnLogRefresh">刷新</button>
+        <button class="btn danger" type="button" id="btnLogClearAll">清空全部记录</button>
+      </div>
+      <div id="logList" style="display:flex;flex-direction:column;gap:12px"></div>
+      <div class="card empty" id="logEmpty" hidden style="padding:36px 16px">暂无 AI 对话记录</div>
+      <div class="card pager" style="margin-top:14px">
+        <div class="info" id="logInfo">—</div>
+        <div class="btns">
+          <button class="btn sm" type="button" id="logPrev">上一页</button>
+          <span class="info" id="logPage">1 / 1</span>
+          <button class="btn sm" type="button" id="logNext">下一页</button>
         </div>
       </div>
     </section>
@@ -661,6 +705,7 @@ td .em{font-weight:600}
     settings: { saved: null, defaults: null, loaded: false },
     sectest: { saved: null, loaded: false },
     access: { saved: null, working: { enabled: true, emails: [] }, loaded: false },
+    aiLogs: { q: '', page: 1, pageSize: 10, total: 0, pages: 1, list: [], reqId: 0 },
     editing: null,
     deleting: null
   };
@@ -771,6 +816,7 @@ td .em{font-weight:600}
   var VIEW_META = {
     overview: ['数据概览', '站点账号、同步与 AI 使用情况一览'],
     users: ['用户管理', '搜索、筛选、新增、编辑与删除用户账号'],
+    ailogs: ['AI 对话记录', '查看各账号与 AI 的问答历史（保留 30 天）'],
     access: ['主站访问', '管理可访问 gahaga.eu.cc 主站的授权邮箱名单'],
     settings: ['网站设置', '注册开关、AI 开关与提示词配置，保存后立即生效'],
     sectest: ['安全测试', '配置红队演练的偏离提示词与允许回答范围，查看触发记录']
@@ -780,7 +826,7 @@ td .em{font-weight:600}
     Array.prototype.forEach.call(document.querySelectorAll('#nav button'), function (b) {
       b.classList.toggle('active', b.getAttribute('data-view') === v);
     });
-    ['overview', 'users', 'access', 'settings', 'sectest'].forEach(function (name) {
+    ['overview', 'users', 'ailogs', 'access', 'settings', 'sectest'].forEach(function (name) {
       $('view-' + name).hidden = name !== v;
     });
     var m = VIEW_META[v] || VIEW_META.overview;
@@ -788,6 +834,7 @@ td .em{font-weight:600}
     $('pageSub').textContent = m[1];
     $('nav').scrollLeft = 0;
     if (v === 'users' && !state.users.list.length) loadUsers();
+    if (v === 'ailogs') loadAiLogs();
     if (v === 'access') loadAccess();
     if (v === 'sectest') { loadSecTest(); loadSecLogs(); }
   }
@@ -1057,6 +1104,89 @@ td .em{font-weight:600}
       loadUsers(); loadOverview();
     });
   });
+
+  /* ---------- AI 对话记录 ---------- */
+  var logSearchTimer = 0;
+  $('logSearch').addEventListener('input', function () {
+    clearTimeout(logSearchTimer);
+    var val = this.value.trim();
+    logSearchTimer = setTimeout(function () {
+      state.aiLogs.q = val; state.aiLogs.page = 1; loadAiLogs();
+    }, 280);
+  });
+  $('logPrev').addEventListener('click', function () {
+    if (state.aiLogs.page > 1) { state.aiLogs.page--; loadAiLogs(); }
+  });
+  $('logNext').addEventListener('click', function () {
+    if (state.aiLogs.page < state.aiLogs.pages) { state.aiLogs.page++; loadAiLogs(); }
+  });
+  $('btnLogRefresh').addEventListener('click', function () { loadAiLogs(); toast('已刷新 AI 对话记录'); });
+  $('btnLogClearAll').addEventListener('click', function () {
+    if (!window.confirm('确定清空全部账号的 AI 对话记录吗？该操作不可恢复。')) return;
+    api('ai-logs-clear', {}, 'POST').then(function (r) {
+      if (!r.ok) { handleApiErr(r); return; }
+      toast('已清空 ' + r.j.cleared + ' 条 AI 对话记录');
+      state.aiLogs.page = 1; loadAiLogs();
+    });
+  });
+  function loadAiLogs() {
+    var st = state.aiLogs;
+    var reqId = ++st.reqId;
+    $('view-ailogs').classList.add('loading');
+    api('ai-logs', { q: st.q, page: st.page, pageSize: st.pageSize }).then(function (r) {
+      if (reqId !== st.reqId) return;
+      $('view-ailogs').classList.remove('loading');
+      if (!r.ok) { handleApiErr(r); return; }
+      st.list = r.j.logs || []; st.total = r.j.total || 0; st.pages = r.j.pages || 1;
+      if (r.j.page && r.j.page !== st.page) st.page = r.j.page;
+      renderAiLogs();
+    });
+  }
+  function renderAiLogs() {
+    var st = state.aiLogs, wrap = $('logList');
+    wrap.innerHTML = '';
+    $('logEmpty').hidden = st.list.length > 0;
+    $('logEmpty').textContent = st.q ? ('没有找到账号包含「' + st.q + '」的 AI 对话记录') : '暂无 AI 对话记录';
+    st.list.forEach(function (item) {
+      var card = document.createElement('div'); card.className = 'log-item';
+      var head = document.createElement('div'); head.className = 'log-head';
+      var meta = document.createElement('div'); meta.className = 'log-meta';
+      var em = document.createElement('span'); em.className = 'em'; em.textContent = item.email || '（未知账号）';
+      meta.appendChild(em);
+      function badge(text, cls) { var b = document.createElement('span'); b.className = 'badge' + (cls ? ' ' + cls : ''); b.textContent = text; meta.appendChild(b); }
+      if (item.secTest) badge('安全测试', 'danger');
+      if (item.blocked) badge('边界拦截', 'danger');
+      if (item.image) badge('含图片', 'gray');
+      if (item.model) badge(item.model, 'gray');
+      var tm = document.createElement('span'); tm.className = 'log-time'; tm.textContent = fmt(item.t);
+      head.appendChild(meta); head.appendChild(tm); card.appendChild(head);
+      if (item.pageTitle || item.pageUrl) {
+        var pg = document.createElement('div'); pg.className = 'log-pageline';
+        pg.textContent = '页面：' + (item.pageTitle || '（无标题）') + (item.pageUrl ? ' · ' + item.pageUrl : '');
+        pg.title = pg.textContent; card.appendChild(pg);
+      }
+      var body = document.createElement('div'); body.className = 'log-body';
+      function row(cls, tagTxt, text) {
+        var row = document.createElement('div'); row.className = 'log-row ' + cls;
+        var tag = document.createElement('span'); tag.className = 'log-tag'; tag.textContent = tagTxt;
+        var box = document.createElement('div'); box.className = 'log-text'; box.textContent = text || '（空）';
+        row.appendChild(tag); row.appendChild(box); body.appendChild(row);
+      }
+      row('q', '问', item.q);
+      if (item.qFullLen > String(item.q || '').length) {
+        var nq = document.createElement('div'); nq.className = 'log-note'; nq.textContent = '提问原文共 ' + item.qFullLen + ' 字，仅保留前 ' + String(item.q || '').length + ' 字'; body.appendChild(nq);
+      }
+      row('a', '答', item.a);
+      if (item.aLen > String(item.a || '').length) {
+        var na = document.createElement('div'); na.className = 'log-note'; na.textContent = '回答原文共 ' + item.aLen + ' 字，仅保留前 ' + String(item.a || '').length + ' 字'; body.appendChild(na);
+      }
+      card.appendChild(body); wrap.appendChild(card);
+    });
+    $('logInfo').textContent = '共 ' + st.total + ' 条记录' + (st.q ? '（筛选账号：' + st.q + '）' : '');
+    $('logPage').textContent = st.page + ' / ' + st.pages;
+    $('logPrev').disabled = st.page <= 1;
+    $('logNext').disabled = st.page >= st.pages;
+  }
 
   /* ---------- 主站访问白名单 ---------- */
   var AC_EMAIL_RE = /^[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}$/;

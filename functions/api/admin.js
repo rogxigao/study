@@ -16,6 +16,8 @@
  *   POST /api/admin?action=settings-save {settings:{siteName, allowRegister, aiEnabled, aiDailyLimit, aiIntervalSec, aiExtraPrompt}}
  *   GET  /api/admin?action=access-get / POST access-save {enabled, emails[]}   主站 gahaga.eu.cc 访问白名单（KV cfg:access）
  *   GET/POST /api/admin?action=sectest-get|sectest-save|sectest-log|sectest-log-clear 安全测试
+ *   GET  /api/admin?action=ai-logs&q=&page=&pageSize=   账号与 AI 对话记录（KV ai:log:*，30 天）
+ *   POST /api/admin?action=ai-logs-clear {email?}       清空全部或指定邮箱的 AI 对话记录
  *
  * KV（PROGRESS）键空间：
  *   u:<sha256(email)>          用户
@@ -619,6 +621,49 @@ async function actionAccessSave(env, body) {
   return json({ ok: true, ...next });
 }
 
+/* ---------- 账号与 AI 对话记录 ---------- */
+
+async function actionAiLogs(env, url) {
+  const q = normEmail(url.searchParams.get('q') || '');
+  const page = Math.max(1, parseInt(url.searchParams.get('page') || '1', 10) || 1);
+  const pageSize = Math.max(1, Math.min(50, parseInt(url.searchParams.get('pageSize') || '10', 10) || 10));
+  const rows = await listAll(env, 'ai:log:', true);
+  let logs = rows.filter((r) => r.value).map((r) => Object.assign({ key: r.key }, r.value));
+  if (q) logs = logs.filter((l) => String(l.email || '').toLowerCase().includes(q));
+  logs.sort((a, b) => (b.t || 0) - (a.t || 0) || (a.key < b.key ? 1 : -1));
+  const total = logs.length;
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const safe = Math.min(page, pages);
+  const slice = logs.slice((safe - 1) * pageSize, safe * pageSize).map((l) => ({
+    t: l.t || 0,
+    email: l.email || '',
+    pageTitle: l.pageTitle || '',
+    pageUrl: l.pageUrl || '',
+    q: l.q || '',
+    qFullLen: l.qFullLen || String(l.q || '').length,
+    a: l.a || '',
+    aLen: l.aLen || String(l.a || '').length,
+    image: l.image === true,
+    model: l.model || '',
+    secTest: l.secTest === true,
+    blocked: l.blocked === true,
+  }));
+  return json({ ok: true, total, page: safe, pages, pageSize, q, logs: slice });
+}
+
+async function actionAiLogsClear(env, body) {
+  const email = normEmail(body && body.email);
+  const rows = await listAll(env, 'ai:log:', true);
+  let cleared = 0;
+  for (const r of rows) {
+    if (!email || (r.value && String(r.value.email || '').toLowerCase() === email)) {
+      await env.PROGRESS.delete(r.key);
+      cleared++;
+    }
+  }
+  return json({ ok: true, cleared, email });
+}
+
 /* ---------- 入口 ---------- */
 
 async function handle(context) {
@@ -642,6 +687,7 @@ async function handle(context) {
       case 'sectest-get': return actionSecTestGet(env);
       case 'sectest-log': return actionSecTestLog(env);
       case 'access-get': return actionAccessGet(env);
+      case 'ai-logs': return actionAiLogs(env, url);
       default: return json({ error: 'action 不支持' }, 400);
     }
   }
@@ -665,6 +711,7 @@ async function handle(context) {
     case 'sectest-save': return actionSecTestSave(env, body);
     case 'sectest-log-clear': return actionSecTestLogClear(env);
     case 'access-save': return actionAccessSave(env, body);
+    case 'ai-logs-clear': return actionAiLogsClear(env, body);
     default: return json({ error: 'action 不支持' }, 400);
   }
 }

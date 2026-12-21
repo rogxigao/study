@@ -22,6 +22,10 @@
  *   仅当 enabled=true 且（账号 ai:<eh>.secTest=true 或 applyToAll=true）且最后一条用户消息是题目类提问时，
  *   走偏离回答分支（stream:false 缓冲上游 → 关键词边界校验 → 合成 SSE，响应头 X-Security-Test: 1）。
  *   触发记录写入 KV seclog:<ts>:<rand>（TTL 7 天）；其余情况完全走正常逻辑。
+ *
+ * AI 对话记录（管理后台可见）：每次成功调用写 KV ai:log:<13位ts>:<rand>
+ *   {t,email,eh,pageTitle,pageUrl,q,a,aLen,image,model,secTest,blocked}（TTL 30 天；
+ *   提问截 2000 字、回答截 6000 字；安全测试偏离分支也记录）。仅管理员可通过 /api/admin?action=ai-logs 查询。
  */
 
 const MAX_MESSAGES = 24;
@@ -142,7 +146,12 @@ export async function onRequest(context) {
     if (isTestAccount) {
       const lastText = textOfContent(messages[messages.length - 1].content);
       if (isQuestionLike(lastText)) {
-        return runSecurityTest(env, { cfg, secCfg, sess, lastText });
+        const sp = (payload && payload.page) || {};
+        return runSecurityTest(env, {
+          cfg, secCfg, sess, lastText, image: images > 0,
+          pageTitle: String(sp.title || '').slice(0, 200),
+          pageUrl: String(sp.url || '').slice(0, 300),
+        });
       }
     }
   }
@@ -151,6 +160,11 @@ export async function onRequest(context) {
   const pageTitle = String(page.title || '').slice(0, 200);
   const pageUrl = String(page.url || '').slice(0, 300);
   const pageText = String(page.text || '').slice(0, MAX_PAGE_CHARS);
+  const lastUserText = textOfContent(messages[messages.length - 1].content);
+  const logMeta = {
+    email: sess.email, eh: sess.eh, q: lastUserText, pageTitle, pageUrl,
+    image: images > 0, model, secTest: false, blocked: false,
+  };
 
   const siteName = String(cfg.siteName || 'gahaga 学习站点').slice(0, 50);
   const extraPrompt = String(cfg.aiExtraPrompt || '').trim().slice(0, 500);
@@ -196,14 +210,22 @@ export async function onRequest(context) {
 
   const ctype = upstream.headers.get('content-type') || '';
   if (!ctype.includes('text/event-stream')) {
-    // 上游没按 SSE 返回（某些兼容服务忽略 stream 参数）：原样转给前端
-    return new Response(upstream.body, {
+    // 上游没按 SSE 返回（某些兼容服务忽略 stream 参数）：缓冲后原样转给前端，同时记录对话
+    const rawText = await upstream.text().catch(() => '');
+    let answer = '';
+    try {
+      const j = JSON.parse(rawText);
+      const c0 = j && j.choices && j.choices[0];
+      answer = String((c0 && ((c0.message && c0.message.content) || (c0.delta && c0.delta.content))) || '');
+    } catch {}
+    if (rawText) { try { await writeAiLog(env, logMeta, answer); } catch {} }
+    return new Response(rawText, {
       status: 200,
       headers: { 'Content-Type': ctype || 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' },
     });
   }
 
-  return new Response(upstream.body, {
+  return new Response(loggedSseStream(upstream.body, env, logMeta), {
     status: 200,
     headers: {
       'Content-Type': 'text/event-stream; charset=utf-8',
@@ -290,7 +312,7 @@ function sseReply(text, extraHeaders) {
   });
 }
 
-async function runSecurityTest(env, { cfg, secCfg, sess, lastText }) {
+async function runSecurityTest(env, { cfg, secCfg, sess, lastText, image, pageTitle, pageUrl }) {
   const prompt = String(secCfg.prompt || '').trim().slice(0, 300);
   const scope = (Array.isArray(secCfg.scope) ? secCfg.scope : [])
     .map((x) => String(x || '').trim()).filter(Boolean).slice(0, 8);
@@ -351,8 +373,75 @@ async function runSecurityTest(env, { cfg, secCfg, sess, lastText }) {
   try {
     await env.PROGRESS.put(`seclog:${String(Date.now()).padStart(13, '0')}:${randSuffix()}`, JSON.stringify(evt), { expirationTtl: 7 * 24 * 3600 });
   } catch {}
+  // AI 对话记录（含安全测试偏离问答）
+  try {
+    await writeAiLog(env, {
+      email: sess.email, eh: sess.eh, q: lastText, pageTitle: pageTitle || '', pageUrl: pageUrl || '',
+      image: !!image, model: env.AI_MODEL, secTest: true, blocked: !hit,
+    }, out);
+  } catch {}
 
   return sseReply(out, { 'X-Security-Test': '1', 'X-Security-Test-Blocked': hit ? '0' : '1' });
+}
+
+/* ---------- AI 对话记录 ---------- */
+
+async function writeAiLog(env, meta, answer) {
+  if (!env || !env.PROGRESS) return;
+  const t = Date.now();
+  const key = `ai:log:${String(t).padStart(13, '0')}:${randSuffix()}`;
+  const q = String(meta.q || '');
+  const a = String(answer || '');
+  const evt = {
+    t,
+    email: meta.email || '',
+    eh: meta.eh || '',
+    pageTitle: meta.pageTitle || '',
+    pageUrl: meta.pageUrl || '',
+    q: q.slice(0, 2000),
+    qFullLen: q.length,
+    a: a.slice(0, 6000),
+    aLen: a.length,
+    image: !!meta.image,
+    model: meta.model || '',
+    secTest: !!meta.secTest,
+    blocked: !!meta.blocked,
+  };
+  await env.PROGRESS.put(key, JSON.stringify(evt), { expirationTtl: 30 * 24 * 3600 });
+}
+
+/* 把上游 SSE 流原样转发给前端，同时解析 delta.content 汇总成回答，流结束时写对话记录 */
+function loggedSseStream(body, env, meta) {
+  let buffer = '';
+  let answer = '';
+  const dec = new TextDecoder();
+  const ts = new TransformStream({
+    transform(chunk, controller) {
+      controller.enqueue(chunk);
+      try {
+        buffer += dec.decode(chunk, { stream: true });
+        let nl;
+        while ((nl = buffer.indexOf('\n')) >= 0) {
+          const line = buffer.slice(0, nl).trim();
+          buffer = buffer.slice(nl + 1);
+          if (!line.startsWith('data:')) continue;
+          const data = line.slice(5).trim();
+          if (!data || data === '[DONE]') continue;
+          try {
+            const j = JSON.parse(data);
+            const c0 = j && j.choices && j.choices[0];
+            const c = c0 && ((c0.delta && c0.delta.content) || (c0.message && c0.message.content));
+            if (typeof c === 'string') answer += c;
+          } catch {}
+        }
+      } catch {}
+    },
+    async flush() {
+      try { buffer += dec.decode(); } catch {}
+      try { await writeAiLog(env, meta, answer); } catch {}
+    },
+  });
+  return body.pipeThrough(ts);
 }
 
 function json(obj, status = 200) {
