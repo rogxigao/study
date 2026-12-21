@@ -46,6 +46,14 @@
   ].join('\n');
   document.body.appendChild(root);
 
+  // 页面没有预留 [data-account-slot] 时，左下角浮一个账号入口（home 站各页用）
+  if (!document.querySelector('[data-account-slot]')) {
+    var autoSlot = document.createElement('span');
+    autoSlot.className = 'gh-account-slot gh-acc-float';
+    autoSlot.setAttribute('data-account-slot', '');
+    document.body.appendChild(autoSlot);
+  }
+
   var mask = el('gh-acc-mask'), pop = el('gh-acc-pop'), msg = el('gh-acc-msg');
   function setMsg(t, ok) {
     msg.textContent = t || '';

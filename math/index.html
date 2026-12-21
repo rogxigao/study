@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#24483e">
 <link rel="stylesheet" href="assets/vendor/katex/katex.min.css">
 <link rel="stylesheet" href="assets/css/style.css?v=20261211a">
-<link rel="stylesheet" href="../assets/account.css?v=20261221b">
+<link rel="stylesheet" href="../assets/account.css?v=20261221c">
 <link rel="stylesheet" href="../assets/ai-assistant.css?v=20261221b">
 <script id="gahaga-sync">
 /* gahaga 进度同步 v2（邮箱账号）— 注入到课程页 <head> 末尾，占位符 math / gsmd-progress-v1 由 tools/inject-sync.js 替换 */
@@ -372,6 +372,9 @@
       '</div>';
     var slot = document.querySelector('[data-account-slot]');
     if (slot) slot.appendChild(box); else { box.classList.add('gh-acc-fixed'); document.body.appendChild(box); }
+    // 弹层挂到 body 下：课程页顶栏若有 backdrop-filter / transform / overflow，会把绝对定位的弹层裁掉
+    var detachedPanel = box.querySelector ? box.querySelector('#gsync-panel') : null;
+    if (detachedPanel && document.body && detachedPanel.parentNode !== document.body) document.body.appendChild(detachedPanel);
     var mask = document.createElement('div');
     mask.id = 'gs-mask'; mask.className = 'gh-acc-mask'; mask.hidden = true;
     document.body.appendChild(mask);

@@ -80,6 +80,10 @@
 .gh-acc-btn.is-user, #gsync-btn.is-user{color: var(--gh-accent); border-color: color-mix(in srgb, var(--gh-accent) 45%, var(--gh-line)); background: var(--gh-accent-soft);}
 
 .gh-acc-fixed{position: fixed; top: 12px; right: 14px; z-index: 10030;}
+.gh-acc-float{position: fixed; left: 14px; bottom: calc(16px + env(safe-area-inset-bottom)); top: auto; right: auto; z-index: 10030;}
+.gh-acc-float .gh-acc-btn{box-shadow: 0 10px 26px -12px rgba(0,0,0,.4);}
+/* 同步页账号弹层改挂到 body 下：桌面固定右上角（避免被顶栏 backdrop-filter/overflow 裁剪） */
+#gsync-panel{position: fixed; top: 62px; right: 22px; left: auto; bottom: auto;}
 
 /* 弹层（账号 / 进度同步共用） */
 .gh-acc-pop, #gsync-panel{

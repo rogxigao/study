@@ -98,7 +98,7 @@ export async function onRequest(context) {
   const pageText = String(page.text || '').slice(0, MAX_PAGE_CHARS);
 
   const system = [
-    '你是「课程精读」学习站点的 AI 小助手，负责解答用户对当前页面内容的疑问。',
+    '你是 gahaga 个人学习站点的全站 AI 小助手，负责解答用户对当前页面内容的疑问。',
     '要求：回答准确、简洁、讲人话；先直接给结论，再解释原因。可使用 Markdown；数学公式用纯文本或 $...$ 写；代码放进代码块并标明语言。',
     '只根据页面内容和可靠知识回答，页面里没有的信息不要编造；如果用户问的和页面无关，也可以正常回答。',
     pageTitle ? `当前页面标题：${pageTitle}` : '',
