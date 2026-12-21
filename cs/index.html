@@ -206,10 +206,32 @@ hr{border:0;border-top:1px solid var(--line);margin:28px 0}
 
 /* glossary term */
 .term{
-  border-bottom:1px dashed var(--accent-2);cursor:help;color:inherit;
+  border-bottom:1px dashed var(--accent-2);cursor:pointer;color:inherit;
   text-underline-offset:2px;transition:background .15s;
 }
-.term:hover{background:var(--accent-soft)}
+.term:hover,.term.on{background:var(--accent-soft)}
+.term:focus-visible{outline:2px solid var(--accent-2);outline-offset:2px;border-radius:2px}
+#tcard{
+  position:fixed;z-index:96;width:min(344px,calc(100vw - 20px));max-height:min(72vh,440px);overflow-y:auto;
+  padding:14px 16px 12px;border-radius:11px;background:var(--surface);border:1px solid var(--line2);
+  box-shadow:0 24px 54px -20px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.08);
+  color:var(--ink2);font-size:12.8px;line-height:1.75;display:none;
+}
+#tcard.on{display:block;animation:tin .16s ease}
+@keyframes tin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+#tcard .tc-top{display:flex;align-items:flex-start;gap:10px}
+#tcard .tc-en{font-family:var(--serif);font-size:16px;font-weight:600;color:var(--accent);line-height:1.35;flex:1;letter-spacing:.01em;overflow-wrap:anywhere}
+#tcard .tc-x{width:25px;height:25px;flex:0 0 25px;border:1px solid var(--line);border-radius:6px;background:var(--surface-2);color:var(--muted);cursor:pointer;font-size:15px;line-height:1;display:grid;place-items:center;font-family:var(--sans);padding:0}
+#tcard .tc-x:hover{border-color:var(--accent);color:var(--accent)}
+#tcard .tc-zh{font-size:12.5px;color:var(--ink2);margin:3px 0 9px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#tcard .tc-ch{font-family:var(--mono);font-size:9.5px;color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:10px;padding:1px 7px;letter-spacing:.02em}
+#tcard .tc-def{font-size:13px;color:var(--ink);line-height:1.78;padding-top:9px;border-top:1px dashed var(--line)}
+#tcard .tc-ex{margin-top:9px;padding:8px 10px;border-radius:6px;background:var(--violet-soft);border:1px solid var(--violet);font-size:11.8px;line-height:1.72;color:var(--ink2)}
+#tcard .tc-ex b{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:var(--violet);margin-bottom:2px;font-weight:700}
+#tcard .tc-foot{margin-top:11px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+#tcard .tc-hint{font-size:10.5px;color:var(--muted)}
+#tcard .tc-link{font-size:11.5px;color:var(--accent);border:0;border-bottom:1px solid var(--accent-line);cursor:pointer;background:none;font-family:var(--sans);padding:0}
+#tcard .tc-link:hover{border-bottom-color:var(--accent)}
 #tip{
   position:fixed;z-index:95;max-width:330px;padding:10px 13px;border-radius:8px;
   background:var(--surface);border:1px solid var(--line2);box-shadow:0 16px 40px -18px rgba(0,0,0,.4);
@@ -477,7 +499,7 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
   .toolbar input[type=search]{flex:1 1 100%}
 }
 @media print{
-  #side,#bar,#pager,footer,.markdone,.toolbar,.pills,#pal,#rdbar,#tip,.w-ctl,.ex-t{display:none!important}
+  #side,#bar,#pager,footer,.markdone,.toolbar,.pills,#pal,#rdbar,#tip,#tcard,.w-ctl,.ex-t{display:none!important}
   #doc{max-width:none;padding:0}
   body{background:#fff;font-size:10.5pt}
   body::before{display:none}
@@ -485,498 +507,11 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
   .w,.fig,.ex,.def,.key,.tip,.warn,.exam{break-inside:avoid}
 }
 </style>
-<link rel="stylesheet" href="../assets/ai-assistant.css?v=20261221a">
-<script id="gahaga-sync">
-/* gahaga 进度同步 v2（邮箱账号）— 注入到课程页 <head> 末尾，占位符 cs / cs.overview.v1 由 tools/inject-sync.js 替换 */
-(function () {
-  var SITE = 'cs';
-  var DATA_KEY = 'cs.overview.v1';
-  var META_KEY = 'gahaga.sync.meta.' + SITE;
-  var USER_KEY = 'gahaga.sync.user';
-  var API = '/api/progress?site=' + SITE;
-  var AUTH = '/api/auth?action=';
-  var origSet = Storage.prototype.setItem;
-
-  function readMeta() { try { return JSON.parse(localStorage.getItem(META_KEY)) || {}; } catch (e) { return {}; } }
-  function writeMeta(m) { try { origSet.call(localStorage, META_KEY, JSON.stringify(m)); } catch (e) {} }
-  function getUser() { try { return localStorage.getItem(USER_KEY) || ''; } catch (e) { return ''; } }
-  function setUser(u) { try { if (u) origSet.call(localStorage, USER_KEY, u); else localStorage.removeItem(USER_KEY); } catch (e) {} }
-  function readData() { try { return JSON.parse(localStorage.getItem(DATA_KEY)) || {}; } catch (e) { return {}; } }
-  function writeData(obj) { try { origSet.call(localStorage, DATA_KEY, JSON.stringify(obj)); } catch (e) {} }
-
-  var M = readMeta();
-  var lastDoc = readData();
-  var me = getUser();
-  var timer = 0;
-  var retries = 0;
-  var status = me ? 'idle' : 'guest';   // guest | idle | syncing | ok | error | conflict | nokv
-
-  /* ---------- 合并 ----------
-     文档里自带一份 __ts（按叶子路径记录最后修改时间），两边都有 __ts 时按时间取新，
-     这样「取消勾选」这种删除才会被尊重；任一侧还没有 __ts（旧数据）则退回只增不减的合并。 */
-  var TS = '__ts';
-  var SEP = '\u0001';
-
-  function flat(o, prefix, acc) {
-    if (o && typeof o === 'object' && !Array.isArray(o)) {
-      var keys = Object.keys(o);
-      if (!keys.length && prefix) { acc[prefix] = {}; return; }
-      keys.forEach(function (k) {
-        if (k === TS) return;
-        flat(o[k], prefix ? prefix + SEP + k : k, acc);
-      });
-    } else if (prefix) {
-      acc[prefix] = o;
-    }
-  }
-
-  function unflat(map) {
-    var root = {};
-    Object.keys(map).forEach(function (path) {
-      var parts = path.split(SEP);
-      var cur = root;
-      for (var i = 0; i < parts.length - 1; i++) {
-        if (!cur[parts[i]] || typeof cur[parts[i]] !== 'object') cur[parts[i]] = {};
-        cur = cur[parts[i]];
-      }
-      cur[parts[parts.length - 1]] = map[path];
-    });
-    return root;
-  }
-
-  function unionInto(a, b) {
-    if (!a || typeof a !== 'object') return b;
-    if (!b || typeof b !== 'object') return a;
-    if (Array.isArray(a) || Array.isArray(b)) {
-      var out = (Array.isArray(a) ? a : []).slice();
-      (Array.isArray(b) ? b : []).forEach(function (x) { if (out.indexOf(x) < 0) out.push(x); });
-      return out;
-    }
-    var r = {};
-    Object.keys(a).forEach(function (k) { r[k] = a[k]; });
-    Object.keys(b).forEach(function (k) {
-      if (k === TS) return;
-      if (!(k in r)) { r[k] = b[k]; return; }
-      var x = r[k], y = b[k];
-      if (x && y && typeof x === 'object' && typeof y === 'object') r[k] = unionInto(x, y);
-      else if (typeof x === 'number' && typeof y === 'number') r[k] = Math.max(x, y);
-      else if (x === undefined || x === null || x === false || x === 0 || x === '') r[k] = y;
-    });
-    return r;
-  }
-
-  function mergeByTs(a, b) {
-    var A = {}, B = {};
-    flat(a, '', A);
-    flat(b, '', B);
-    var ta = a[TS] || {}, tb = b[TS] || {};
-    var paths = Object.keys(A);
-    Object.keys(B).forEach(function (k) { if (!(k in A)) paths.push(k); });
-
-    var out = {}, ts = {};
-    paths.forEach(function (k) {
-      var inA = k in A, inB = k in B;
-      var va = A[k], vb = B[k];
-      var xa = ta[k] || 0, xb = tb[k] || 0;
-      var pick, keep = true;
-      if (xa > xb) pick = va;
-      else if (xb > xa) pick = vb;
-      else if (inA && inB) {
-        if (va === null || va === false || va === 0 || va === '') pick = vb;
-        else if (typeof va === 'number' && typeof vb === 'number') pick = Math.max(va, vb);
-        else pick = va;
-      } else pick = inA ? va : vb;
-      if (pick === undefined) keep = false;
-      if (keep) out[k] = pick;
-      ts[k] = Math.max(xa, xb);
-    });
-
-    var doc = unflat(out);
-    doc[TS] = ts;
-    return doc;
-  }
-
-  function merge(a, b) {
-    if (!a || typeof a !== 'object') return b;
-    if (!b || typeof b !== 'object') return a;
-    if (a[TS] && b[TS]) return mergeByTs(a, b);
-    return unionInto(a, b);
-  }
-
-  /* 记录本地改了哪些叶子，删除也留时间戳（墓碑），否则另一台设备会把取消的勾合并回来 */
-  function stamp(doc, prev) {
-    var before = {}, after = {};
-    flat(prev || {}, '', before);
-    flat(doc, '', after);
-    var ts = Object.assign({}, (prev && prev[TS]) || {});
-    var now = Date.now();
-    Object.keys(after).forEach(function (k) {
-      if (JSON.stringify(before[k]) !== JSON.stringify(after[k])) ts[k] = now;
-    });
-    Object.keys(before).forEach(function (k) {
-      if (!(k in after)) ts[k] = now;
-    });
-    doc[TS] = ts;
-  }
-
-  /* ---------- 启动前拉取：同步 XHR（同源自动带 cookie） ---------- */
-  function pullAtBoot() {
-    try {
-      var x = new XMLHttpRequest();
-      x.open('GET', API, false);
-      x.timeout = 3500;
-      x.send(null);
-      if (x.status === 401) { status = 'guest'; me = ''; setUser(''); return; }
-      if (x.status === 503) { status = 'nokv'; return; }
-      if (x.status !== 200) { status = 'error'; return; }
-      var r = JSON.parse(x.responseText || '{}');
-      var remote = r.data && typeof r.data === 'object' ? r.data : null;
-      if (!remote) { status = 'idle'; return; }
-      if (!M.updatedAt || r.updatedAt > M.updatedAt) {
-        var local = readData();
-        var merged = M.dirty ? merge(local, remote) : remote;
-        writeData(merged);
-        lastDoc = merged;
-        M.updatedAt = r.updatedAt;
-        M.lastSync = Date.now();
-        writeMeta(M);
-      } else if (M.dirty) {
-        var m2 = merge(readData(), remote);
-        writeData(m2);
-        lastDoc = m2;
-      }
-      status = 'idle';
-    } catch (e) {
-      status = 'error';
-    }
-  }
-
-  /* ---------- 本地一变就标记脏，并把改动记进 __ts ---------- */
-  Storage.prototype.setItem = function (k, v) {
-    origSet.apply(this, arguments);
-    if (k !== DATA_KEY) return;
-    try {
-      var next = JSON.parse(v);
-      if (next && typeof next === 'object') {
-        stamp(next, lastDoc);
-        lastDoc = next;
-        origSet.call(localStorage, DATA_KEY, JSON.stringify(next));
-      }
-    } catch (e) {}
-    M.dirty = true;
-    M.updatedAt = Date.now();
-    writeMeta(M);
-    schedule();
-  };
-
-  function schedule() {
-    if (!me) return;
-    clearTimeout(timer);
-    timer = setTimeout(push, 1200);
-  }
-
-  function push(beacon) {
-    if (!me) return;
-    if (M.dirty === false && !beacon) return;
-    var body = JSON.stringify({ data: readData() });
-    if (beacon === 'beacon' && navigator.sendBeacon) {
-      try { navigator.sendBeacon(API, new Blob([body], { type: 'application/json' })); return; } catch (e) {}
-    }
-    status = 'syncing';
-    paint();
-    fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true })
-      .then(function (res) {
-        if (res.status === 401) return { unauthorized: true };
-        if (res.status === 409) return res.json().then(function (r) { return { conflict: true, r: r }; });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.json();
-      })
-      .then(function (r) {
-        if (r.unauthorized) {
-          me = ''; setUser(''); status = 'guest'; paint();
-          return;
-        }
-        if (r.conflict) {
-          var mc = merge(readData(), r.r.data || {});
-          writeData(mc);
-          lastDoc = mc;
-          M.dirty = true;
-          status = 'conflict';
-          paint();
-          return;
-        }
-        M.dirty = false;
-        M.updatedAt = r.updatedAt || Date.now();
-        M.lastSync = Date.now();
-        writeMeta(M);
-        retries = 0;
-        status = 'ok';
-        paint();
-      })
-      .catch(function () {
-        retries++;
-        status = 'error';
-        paint();
-        if (retries <= 3) setTimeout(function () { push(); }, 3000 * retries);
-      });
-  }
-
-  /* ---------- 账号接口 ---------- */
-  function authPost(action, payload) {
-    return fetch(AUTH + action, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload || {})
-    }).then(function (res) {
-      return res.json().catch(function () { return {}; }).then(function (j) {
-        return { ok: res.ok, status: res.status, j: j };
-      });
-    });
-  }
-
-  function afterLogin(email) {
-    me = email;
-    setUser(email);
-    fetch(API).then(function (res) {
-      if (!res.ok) throw new Error('pull ' + res.status);
-      return res.json();
-    }).then(function (r) {
-      var remote = r.data && typeof r.data === 'object' ? r.data : null;
-      var local = readData();
-      var merged = remote ? merge(local, remote) : local;
-      writeData(merged);
-      lastDoc = merged;
-      M.updatedAt = r.updatedAt || 0;
-      M.dirty = true;
-      M.lastSync = Date.now();
-      writeMeta(M);
-      status = 'syncing';
-      paint();
-      push();
-      setTimeout(function () { location.reload(); }, 900);
-    }).catch(function () {
-      status = 'error';
-      paint();
-    });
-  }
-
-  /* ---------- 悬浮入口 ---------- */
-  var LABEL = {
-    guest: '登录同步',
-    idle: '同步就绪',
-    syncing: '同步中…',
-    ok: '已同步',
-    error: '离线，稍后重试',
-    conflict: '有冲突，点击处理',
-    nokv: '后端未配置'
-  };
-
-  function hhmm(ts) {
-    if (!ts) return '';
-    var d = new Date(ts);
-    return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
-  }
-
-  function paint() {
-    var btn = document.getElementById('gsync-btn');
-    var st = document.getElementById('gsync-state');
-    if (!btn) return;
-    var text = LABEL[status] || '同步';
-    var short = status === 'guest' ? '登录同步' : (status === 'ok' && M.lastSync ? hhmm(M.lastSync) : text);
-    btn.textContent = '☁ ' + short;
-    btn.title = status === 'guest' ? '点击登录后跨设备同步' : text;
-    btn.setAttribute('data-s', status);
-    if (st) st.textContent = me ? (me + ' · ' + text + (M.lastSync ? '（' + new Date(M.lastSync).toLocaleString() + '）' : '')) : '未登录：进度只存在这台设备';
-  }
-
-  /* ---------- 面板 ---------- */
-  var mode = 'login';   // login | register | reset
-
-  function el(tag) { return document.createElement(tag); }
-
-  function setMsg(t) { var m = document.getElementById('gs-msg'); if (m) m.textContent = t || ''; }
-
-  function applyMode() {
-    var isLogin = mode === 'login';
-    var codeRow = document.getElementById('gs-code-row');
-    if (codeRow) codeRow.hidden = isLogin;
-    var sendBtn = document.getElementById('gs-send');
-    if (sendBtn) sendBtn.hidden = isLogin;
-    var forgot = document.getElementById('gs-forgot');
-    if (forgot) forgot.hidden = !isLogin;
-    var sw = document.getElementById('gs-switch');
-    if (sw) sw.textContent = isLogin ? '没有账号？注册' : '已有账号？去登录';
-    var pri = document.getElementById('gs-primary');
-    if (pri) pri.textContent = isLogin ? '登录' : (mode === 'register' ? '验证并注册' : '重设密码并登录');
-    var title = document.getElementById('gs-title');
-    if (title) title.textContent = isLogin ? '邮箱登录' : (mode === 'register' ? '注册新账号' : '重设密码');
-    var pass = document.getElementById('gs-pass');
-    if (pass) pass.setAttribute('autocomplete', isLogin ? 'current-password' : 'new-password');
-  }
-
-  function handleAuthResult(r, isSend) {
-    if (!r.ok) { setMsg(r.j.error || ('出错了（' + r.status + '）')); return; }
-    if (isSend) { setMsg(r.j.message || '验证码已发送'); return; }
-    setMsg('登录成功，正在合并进度…');
-    afterLogin(r.j.email || document.getElementById('gs-email').value.trim().toLowerCase());
-  }
-
-  function ui() {
-    if (document.getElementById('gsync')) return;
-    var css = el('style');
-    css.textContent =
-      '#gsync{position:fixed;right:16px;bottom:16px;z-index:9998;font:12px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#333}' +
-      '@media (prefers-color-scheme:dark){#gsync{color:#ddd}}' +
-      '#gsync-btn{cursor:pointer;border:1px solid rgba(47,111,94,.45);background:#fff;color:#2f6f5e;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;letter-spacing:.02em;backdrop-filter:blur(8px);box-shadow:0 3px 14px rgba(0,0,0,.14);opacity:.92;transition:opacity .18s,transform .18s}' +
-      '#gsync-btn:hover{opacity:1;transform:translateY(-1px)}' +
-      '@media (prefers-color-scheme:dark){#gsync-btn{background:#1f2422;color:#8fd0bd;border-color:rgba(143,208,189,.4)}}' +
-      '#gsync-btn[data-s="ok"]{color:#2f6f5e}' +
-      '#gsync-btn[data-s="error"],#gsync-btn[data-s="conflict"],#gsync-btn[data-s="nokv"]{color:#b4592c;border-color:rgba(200,120,60,.55)}' +
-      '#gsync-btn[data-s="guest"]{color:#2f6f5e}' +
-      '#gsync-panel{position:absolute;right:0;bottom:44px;width:296px;padding:14px;border-radius:14px;background:#fff;border:1px solid rgba(0,0,0,.1);box-shadow:0 10px 34px rgba(0,0,0,.18);color:#1f2421;text-align:left}' +
-      '@media (prefers-color-scheme:dark){#gsync-panel{background:#1e1f22;color:#ddd;border-color:rgba(255,255,255,.12)}}' +
-      '#gsync-panel h4{margin:0 0 4px;font-size:14px;font-weight:600}' +
-      '#gsync-panel .sub{margin:0 0 10px;font-size:11px;line-height:1.6;color:#6b7570}' +
-      '@media (prefers-color-scheme:dark){#gsync-panel .sub{color:#9aa39e}}' +
-      '#gsync-panel input{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid rgba(120,120,120,.4);border-radius:9px;font:12.5px/1.4 inherit;background:transparent;color:inherit;margin-bottom:8px}' +
-      '#gsync-panel .row{display:flex;gap:6px;margin-bottom:8px}' +
-      '#gsync-panel .row input{flex:1;margin-bottom:0;min-width:0}' +
-      '#gsync-panel button{cursor:pointer;padding:8px 12px;border-radius:9px;border:1px solid rgba(120,120,120,.4);background:transparent;color:inherit;font-size:12.5px;white-space:nowrap}' +
-      '#gsync-panel button.pri{background:#2f6f5e;border-color:#2f6f5e;color:#fff;width:100%;font-weight:600}' +
-      '#gsync-panel button:disabled{opacity:.5}' +
-      '#gsync-panel .links{display:flex;justify-content:space-between;margin-top:8px;font-size:11.5px}' +
-      '#gsync-panel .links a{cursor:pointer;color:#2f6f5e;text-decoration:none}' +
-      '@media (prefers-color-scheme:dark){#gsync-panel .links a{color:#8fd0bd}}' +
-      '#gs-msg{margin:8px 0 0;font-size:11.5px;line-height:1.6;color:#b4592c;min-height:1em}' +
-      '#gsync-panel[data-view="user"] .guest-only{display:none}' +
-      '#gsync-panel[data-view="guest"] .user-only{display:none}' +
-      '#gs-email-view{font-size:12.5px;margin:0 0 10px;word-break:break-all}' +
-      '#gsync-panel button.blk{display:block;width:100%;margin-bottom:6px}' +
-      '.gsync-hint{position:absolute;right:0;bottom:44px;white-space:nowrap;padding:7px 11px;border-radius:10px;background:#2f6f5e;color:#fff;font-size:12px;box-shadow:0 6px 20px rgba(0,0,0,.2)}' +
-      '.gsync-hint:after{content:"";position:absolute;right:22px;bottom:-5px;width:9px;height:9px;background:#2f6f5e;transform:rotate(45deg)}';
-    document.head.appendChild(css);
-
-    var box = el('div');
-    box.id = 'gsync';
-    box.innerHTML =
-      '<div id="gsync-panel" hidden data-view="guest">' +
-        '<p class="sub" id="gsync-state"></p>' +
-        '<div class="guest-only">' +
-          '<h4 id="gs-title">邮箱登录</h4>' +
-          '<p class="sub">进度跟着账号走，换设备用同一个邮箱登录即可。</p>' +
-          '<input id="gs-email" type="email" placeholder="邮箱" autocomplete="username" spellcheck="false">' +
-          '<input id="gs-pass" type="password" placeholder="密码（至少 8 位）" autocomplete="current-password">' +
-          '<div class="row" id="gs-code-row" hidden><input id="gs-code" type="text" inputmode="numeric" maxlength="6" placeholder="6 位验证码"><button type="button" id="gs-send">发送验证码</button></div>' +
-          '<button type="button" class="pri" id="gs-primary">登录</button>' +
-          '<div class="links"><a id="gs-switch">没有账号？注册</a><a id="gs-forgot">忘记密码</a></div>' +
-          '<p id="gs-msg"></p>' +
-        '</div>' +
-        '<div class="user-only">' +
-          '<h4>账号进度同步</h4>' +
-          '<p id="gs-email-view"></p>' +
-          '<button type="button" class="pri blk" id="gs-sync">立即同步</button>' +
-          '<button type="button" class="blk" id="gs-logout">退出登录</button>' +
-          '<p class="sub">退出后进度仍留在这台设备，只是不再上传。</p>' +
-        '</div>' +
-      '</div>' +
-      '<button id="gsync-btn" type="button">☁ 登录同步</button>';
-    document.body.appendChild(box);
-
-    document.getElementById('gsync-btn').onclick = function () {
-      var p = document.getElementById('gsync-panel');
-      p.hidden = !p.hidden;
-      p.setAttribute('data-view', me ? 'user' : 'guest');
-      document.getElementById('gs-email-view').textContent = me || '';
-      document.getElementById('gs-msg').textContent = '';
-      applyMode();
-      paint();
-    };
-
-    document.getElementById('gs-switch').onclick = function () {
-      mode = mode === 'login' ? 'register' : 'login';
-      setMsg('');
-      applyMode();
-    };
-    document.getElementById('gs-forgot').onclick = function () {
-      mode = 'reset';
-      setMsg('');
-      applyMode();
-    };
-
-    document.getElementById('gs-send').onclick = function () {
-      var email = document.getElementById('gs-email').value.trim().toLowerCase();
-      if (!email) { setMsg('先填邮箱'); return; }
-      var btn = this; btn.disabled = true;
-      var purpose = mode === 'reset' ? 'reset' : 'register';
-      authPost('send', { email: email, purpose: purpose }).then(function (r) {
-        handleAuthResult(r, true);
-        btn.disabled = false;
-      }).catch(function () { setMsg('网络不通，稍后再试'); btn.disabled = false; });
-    };
-
-    document.getElementById('gs-primary').onclick = function () {
-      var email = document.getElementById('gs-email').value.trim().toLowerCase();
-      var pass = document.getElementById('gs-pass').value;
-      var code = document.getElementById('gs-code').value.trim();
-      if (!email) { setMsg('先填邮箱'); return; }
-      if (!pass) { setMsg('先填密码'); return; }
-      if (mode !== 'login' && !code) { setMsg('先点「发送验证码」并填入邮箱里的 6 位码'); return; }
-      var btn = this; btn.disabled = true;
-      var act = mode === 'login' ? 'login' : (mode === 'register' ? 'register' : 'reset');
-      authPost(act, { email: email, password: pass, code: code }).then(function (r) {
-        handleAuthResult(r, false);
-        if (!r.ok) btn.disabled = false;
-      }).catch(function () { setMsg('网络不通，稍后再试'); btn.disabled = false; });
-    };
-
-    document.getElementById('gs-sync').onclick = function () {
-      M.dirty = true; writeMeta(M);
-      push();
-    };
-
-    document.getElementById('gs-logout').onclick = function () {
-      authPost('logout', {}).then(function () {
-        me = ''; setUser('');
-        status = 'guest';
-        document.getElementById('gsync-panel').setAttribute('data-view', 'guest');
-        applyMode();
-        paint();
-      }).catch(function () {});
-    };
-
-    paint();
-  }
-
-  function hintOnce() {
-    try { if (localStorage.getItem('gahaga.sync.hint2') === '1') return; } catch (e) { return; }
-    try { origSet.call(localStorage, 'gahaga.sync.hint2', '1'); } catch (e) {}
-    setTimeout(function () {
-      var box = document.getElementById('gsync');
-      if (!box || box.querySelector('.gsync-hint')) return;
-      var d = document.createElement('div');
-      d.className = 'gsync-hint';
-      d.textContent = '点这里用邮箱登录，跨设备同步进度';
-      box.appendChild(d);
-      setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 9000);
-    }, 1200);
-  }
-
-  pullAtBoot();
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ui);
-  else ui();
-  if (!me) hintOnce();
-  window.addEventListener('pagehide', function () { if (me && M.dirty) push('beacon'); });
-  document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'hidden' && me && M.dirty) push('beacon');
-  });
-  window.__gsync = { pull: pullAtBoot, push: push, state: function () { return status; } };
-})();
-
-</script>
 </head>
 <body>
 <div id="rdbar"></div>
 <div id="tip"></div>
+<div id="tcard" role="dialog" aria-label="术语解释"></div>
 <div id="pal">
   <div class="pal-box">
     <input id="palIn" placeholder="搜索章节、术语、考点…" spellcheck="false" autocomplete="off">
@@ -1086,7 +621,7 @@ function indexTerms(){
 function termSpan(key, label){
   var g = lookupTerm(key);
   if(!g) return '<span class="term" title="未收录">' + (label||key) + '</span>';
-  return '<span class="term" data-k="'+esc(g.t)+'">' + (label||key) + '</span>';
+  return '<span class="term" data-k="'+esc(g.t)+'" tabindex="0" role="button" aria-haspopup="dialog" aria-expanded="false" aria-label="术语 '+esc(g.t)+'：'+esc(g.zh)+'">' + (label||key) + '</span>';
 }
 function rich(s){
   if(!s) return '';
@@ -1096,7 +631,7 @@ function rich(s){
   /* auto-enrich bold English/Chinese terms when they exist in the glossary */
   out = out.replace(/<b>([^<>]{2,48})<\/b>/g, function(m, txt){
     var g = lookupTerm(txt.replace(/&amp;/g,'&'));
-    return g ? '<span class="term" data-k="'+esc(g.t)+'">'+m+'</span>' : m;
+    return g ? '<span class="term" data-k="'+esc(g.t)+'" tabindex="0" role="button" aria-haspopup="dialog" aria-expanded="false" aria-label="术语 '+esc(g.t)+'：'+esc(g.zh)+'">'+m+'</span>' : m;
   });
   return out;
 }
@@ -1723,9 +1258,59 @@ function mountQuickChecks(){
   });
 }
 
-/* tooltip */
+/* ---------- term card (click / tap) & hover tooltip ---------- */
+var TCARD = {key:null, el:null};
+function termCardHTML(g){
+  return '<div class="tc-top"><div class="tc-en">'+esc(g.t)+'</div>'+
+    '<button class="tc-x" data-tc="close" aria-label="关闭术语卡片">×</button></div>'+
+    '<div class="tc-zh">'+esc(g.zh)+'<span class="tc-ch">Ch'+g.ch+(CH[g.ch]?' · '+esc(CH[g.ch].en):'')+'</span></div>'+
+    '<div class="tc-def">'+g.def+'</div>'+
+    (g.exam?'<div class="tc-ex"><b>EXAM CONTEXT · 考试语境</b>'+g.exam+'</div>':'')+
+    '<div class="tc-foot"><span class="tc-hint">点击空白处或按 Esc 关闭</span>'+
+    '<button class="tc-link" data-tc="go">在术语表中查看 →</button></div>';
+}
+function placeTermCard(el){
+  var card = byId('tcard'); if(!card || !el) return;
+  var r = el.getBoundingClientRect();
+  var cw = card.offsetWidth || 320, chh = card.offsetHeight || 220;
+  var vw = window.innerWidth, vh = window.innerHeight, gap = 9, pad = 10;
+  var x = r.left + r.width/2 - cw/2;
+  x = Math.max(pad, Math.min(vw - cw - pad, x));
+  var y = r.bottom + gap;
+  if(y + chh > vh - pad && r.top - gap - chh >= pad) y = r.top - gap - chh;
+  y = Math.max(pad, Math.min(vh - chh - pad, y));
+  card.style.left = Math.round(x)+'px';
+  card.style.top = Math.round(y)+'px';
+}
+function closeTermCard(){
+  var c = byId('tcard'); if(!c) return;
+  c.classList.remove('on');
+  var tp = byId('tip'); if(tp) tp.style.display='none';
+  if(TCARD.el){ TCARD.el.classList.remove('on'); TCARD.el.setAttribute('aria-expanded','false'); }
+  TCARD.key = null; TCARD.el = null;
+}
+function openTermCard(el){
+  var g = lookupTerm(el.getAttribute('data-k')); if(!g) return;
+  if(TCARD.el === el){ closeTermCard(); return; }
+  if(TCARD.el){ TCARD.el.classList.remove('on'); TCARD.el.setAttribute('aria-expanded','false'); }
+  var card = byId('tcard');
+  card.innerHTML = termCardHTML(g);
+  card.classList.add('on');
+  el.classList.add('on'); el.setAttribute('aria-expanded','true');
+  TCARD.key = g.t; TCARD.el = el;
+  byId('tip').style.display = 'none';
+  placeTermCard(el);
+}
+function syncTermCard(){
+  if(!TCARD.el) return;
+  if(!document.body.contains(TCARD.el)){ closeTermCard(); return; }
+  var r = TCARD.el.getBoundingClientRect();
+  if(r.bottom < 0 || r.top > window.innerHeight){ closeTermCard(); return; }
+  placeTermCard(TCARD.el);
+}
 document.addEventListener('mouseover', function(e){
   var el = e.target.closest('.term'); if(!el) return;
+  if(TCARD.el === el) return;
   var g = lookupTerm(el.getAttribute('data-k')); if(!g) return;
   var tip = byId('tip');
   tip.innerHTML = '<b>'+g.t+'</b><div class="zh">'+g.zh+' · Ch'+g.ch+'</div><div class="df">'+g.def+'</div>'+(g.exam?'<div class="ex">'+g.exam+'</div>':'');
@@ -1741,8 +1326,21 @@ document.addEventListener('mouseout', function(e){
 });
 document.addEventListener('click', function(e){
   var el = e.target.closest('.term');
-  if(el){ GQ.q = el.getAttribute('data-k'); goGloss(); }
+  if(el){ e.preventDefault(); openTermCard(el); return; }
+  var card = e.target.closest('#tcard');
+  if(card){
+    if(e.target.closest('[data-tc="close"]')){ closeTermCard(); return; }
+    if(e.target.closest('[data-tc="go"]')){
+      var k = TCARD.key; closeTermCard();
+      if(k){ GQ.q = k; GQ.ch = 'all'; goGloss(); }
+    }
+    return;
+  }
+  if(TCARD.el) closeTermCard();
+  var tp2 = byId('tip'); if(tp2) tp2.style.display='none';
 });
+window.addEventListener('scroll', syncTermCard, {passive:true});
+window.addEventListener('resize', syncTermCard);
 
 /* theme */
 function applyTheme(){
@@ -1768,6 +1366,9 @@ byId('palIn').addEventListener('input', function(e){ palRender(e.target.value); 
 byId('pal').addEventListener('click', function(e){ if(e.target===byId('pal')) palClose(); });
 document.addEventListener('keydown', function(e){
   if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='k'){ e.preventDefault(); palOpen(); return; }
+  if(e.key==='Escape' && TCARD.el){ closeTermCard(); return; }
+  var te = e.target && e.target.closest ? e.target.closest('.term') : null;
+  if(te && (e.key==='Enter' || e.key===' ')){ e.preventDefault(); openTermCard(te); return; }
   if(byId('pal').classList.contains('on')){
     if(e.key==='Escape'){ palClose(); }
     else if(e.key==='ArrowDown'){ e.preventDefault(); PAL.sel=Math.min(PAL.list.length-1,PAL.sel+1); palMark(); }
@@ -1798,6 +1399,7 @@ window.addEventListener('resize', updRd);
 
 /* route */
 function route(){
+  closeTermCard();
   var h = location.hash.replace(/^#\/?/,'');
   if(!h || h==='map') return goMap(false);
   if(h.indexOf('s/')===0) return go(h.slice(2), false);
@@ -5094,6 +4696,5 @@ var QUIZ = [
 ];
 
 </script>
-<script src="../assets/ai-assistant.js?v=20261221a" defer></script>
 </body>
 </html>
