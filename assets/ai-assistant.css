@@ -411,3 +411,15 @@ html[data-theme="light"] #aia-root {
   #aia-sub { max-width: 58vw; }
   #aia-fab { height: 44px; padding: 0 14px 0 12px; }
 }
+
+/* 小屏：AI 入口收成圆形图标，减少对答题按钮的遮挡 */
+@media (max-width: 560px) {
+  #aia-fab {
+    width: 46px; height: 46px; padding: 0; border-radius: 50%;
+    justify-content: center; gap: 0;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(14px, env(safe-area-inset-bottom));
+  }
+  #aia-fab span { display: none; }
+  #aia-fab svg { width: 19px; height: 19px; }
+}

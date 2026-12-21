@@ -1,0 +1,148 @@
+/* AI 批改 / 拍照上传共用客户端（调用站内 /api/chat 代理）
+ * 用法：
+ *   ReviewAI.grade({ prompt, images:[dataUrl], onDelta: fn }).then(full => ...)
+ *   ReviewAI.readImage(file).then(dataUrl => ...)
+ *   ReviewAI.md(text) → 安全 HTML（只处理加粗/行内代码/换行）
+ */
+(function () {
+  'use strict';
+  if (window.ReviewAI) return;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function md(text) {
+    var s = esc(text);
+    s = s.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+    s = s.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+    s = s.replace(/^###?\s+(.+)$/gm, '<strong>$1</strong>');
+    return s;
+  }
+
+  /* 把用户选择的图片压缩成 JPEG data URL（长边 ≤ 1600px），避免请求过大 */
+  function readImage(file, maxSide) {
+    maxSide = maxSide || 1600;
+    return new Promise(function (resolve, reject) {
+      if (!file) return reject(new Error('没有选择图片'));
+      if (!/^image\//i.test(file.type || '')) return reject(new Error('请选择图片文件（JPG / PNG / WebP）'));
+      if (file.size > 20 * 1024 * 1024) return reject(new Error('图片太大了（超过 20MB），请压缩后再传'));
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          var scale = Math.min(1, maxSide / Math.max(w, h));
+          var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+          var cv = document.createElement('canvas');
+          cv.width = cw; cv.height = ch;
+          var ctx = cv.getContext('2d');
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(0, 0, cw, ch);
+          ctx.drawImage(img, 0, 0, cw, ch);
+          var data = cv.toDataURL('image/jpeg', 0.82);
+          URL.revokeObjectURL(url);
+          resolve({ dataUrl: data, width: cw, height: ch, name: file.name || 'photo.jpg' });
+        } catch (e) {
+          URL.revokeObjectURL(url);
+          reject(new Error('图片处理失败，请换一张图试试'));
+        }
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        reject(new Error('这张图片无法读取（可能是 HEIC 等特殊格式），请改从相册导出 JPG 或重拍'));
+      };
+      img.src = url;
+    });
+  }
+
+  function grade(opts) {
+    opts = opts || {};
+    var prompt = String(opts.prompt || '').trim();
+    var images = Array.isArray(opts.images) ? opts.images.filter(function (x) { return typeof x === 'string' && /^data:image\//.test(x); }) : [];
+    if (!prompt) return Promise.reject(new Error('缺少批改内容'));
+    var content;
+    if (images.length) {
+      content = [{ type: 'text', text: prompt }];
+      images.slice(0, 4).forEach(function (url) { content.push({ type: 'image_url', image_url: { url: url } }); });
+    } else {
+      content = prompt;
+    }
+    var body = {
+      messages: [{ role: 'user', content: content }],
+      page: { title: String(opts.title || document.title || '').slice(0, 160), url: location.href, text: String(opts.pageText || '').slice(0, 4000) }
+    };
+
+    var ctrl = null;
+    try { ctrl = new AbortController(); } catch (e) {}
+    var timedOut = false;
+    var timer = setTimeout(function () { timedOut = true; if (ctrl) { try { ctrl.abort(); } catch (e) {} } }, opts.timeout || 120000);
+
+    var acc = '';
+    return fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (res) {
+      if (!res.ok) {
+        return res.json().catch(function () { return {}; }).then(function (j) {
+          throw new Error((j && j.error) || ('AI 批改请求失败（' + res.status + '）'));
+        });
+      }
+      var ctype = res.headers.get('content-type') || '';
+      if (ctype.indexOf('text/event-stream') >= 0 && res.body && res.body.getReader) {
+        var reader = res.body.getReader();
+        var dec = new TextDecoder('utf-8');
+        var buf = '';
+        function pump() {
+          return reader.read().then(function (chunk) {
+            if (chunk.done) return;
+            buf += dec.decode(chunk.value, { stream: true });
+            var idx;
+            while ((idx = buf.indexOf('\n')) >= 0) {
+              var line = buf.slice(0, idx).trim();
+              buf = buf.slice(idx + 1);
+              if (line.indexOf('data:') !== 0) continue;
+              var data = line.slice(5).trim();
+              if (!data || data === '[DONE]') continue;
+              try {
+                var obj = JSON.parse(data);
+                var c = obj.choices && obj.choices[0];
+                var delta = c && ((c.delta && c.delta.content) || (c.message && c.message.content));
+                if (delta) {
+                  acc += delta;
+                  if (opts.onDelta) { try { opts.onDelta(acc); } catch (e) {} }
+                }
+              } catch (e) {}
+            }
+            return pump();
+          });
+        }
+        return pump();
+      }
+      return res.text().then(function (raw) {
+        var got = '';
+        try {
+          var j = JSON.parse(raw);
+          var c0 = j.choices && j.choices[0];
+          got = (c0 && ((c0.message && c0.message.content) || (c0.delta && c0.delta.content))) || '';
+        } catch (e) { got = raw; }
+        acc = got || '';
+        if (opts.onDelta) { try { opts.onDelta(acc); } catch (e) {} }
+      });
+    }).then(function () {
+      clearTimeout(timer);
+      if (!acc.trim()) throw new Error('AI 没有返回内容，请稍后重试');
+      return acc;
+    }).catch(function (err) {
+      clearTimeout(timer);
+      if (timedOut) throw new Error('AI 批改超时了，可能是图片太大或网络较慢，请压缩重试');
+      throw err;
+    });
+  }
+
+  window.ReviewAI = { grade: grade, readImage: readImage, md: md, esc: esc };
+})();

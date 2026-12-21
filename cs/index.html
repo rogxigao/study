@@ -507,6 +507,7 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
   .w,.fig,.ex,.def,.key,.tip,.warn,.exam{break-inside:avoid}
 }
 </style>
+<link rel="stylesheet" href="../assets/account.css?v=20261221b">
 <link rel="stylesheet" href="../assets/ai-assistant.css?v=20261221a">
 <script id="gahaga-sync">
 /* gahaga 进度同步 v2（邮箱账号）— 注入到课程页 <head> 末尾，占位符 cs / cs.overview.v1 由 tools/inject-sync.js 替换 */
@@ -804,11 +805,12 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
     var st = document.getElementById('gsync-state');
     if (!btn) return;
     var text = LABEL[status] || '同步';
-    var short = status === 'guest' ? '登录同步' : (status === 'ok' && M.lastSync ? hhmm(M.lastSync) : text);
-    btn.textContent = '☁ ' + short;
-    btn.title = status === 'guest' ? '点击登录后跨设备同步' : text;
+    var short = me ? (me.length > 20 ? me.slice(0, 18) + '…' : me) : '登录 / 注册';
+    btn.textContent = short;
+    btn.title = me ? (me + ' · ' + text + '，点击查看账号与同步') : '登录 / 注册邮箱账号，跨设备同步进度';
     btn.setAttribute('data-s', status);
-    if (st) st.textContent = me ? (me + ' · ' + text + (M.lastSync ? '（' + new Date(M.lastSync).toLocaleString() + '）' : '')) : '未登录：进度只存在这台设备';
+    if (btn.classList) btn.classList.toggle('is-user', !!me);
+    if (st) st.textContent = me ? ('已登录 ' + me + ' · ' + text + (M.lastSync ? '（' + new Date(M.lastSync).toLocaleString() + '）' : '')) : '';
   }
 
   /* ---------- 面板 ---------- */
@@ -816,7 +818,7 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
 
   function el(tag) { return document.createElement(tag); }
 
-  function setMsg(t) { var m = document.getElementById('gs-msg'); if (m) m.textContent = t || ''; }
+  function setMsg(t, ok) { var m = document.getElementById('gs-msg'); if (m) { m.textContent = t || ''; m.className = 'gh-acc-msg' + (ok ? ' ok' : ''); } }
 
   function applyMode() {
     var isLogin = mode === 'login';
@@ -845,74 +847,59 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
 
   function ui() {
     if (document.getElementById('gsync')) return;
-    var css = el('style');
-    css.textContent =
-      '#gsync{position:fixed;right:16px;bottom:16px;z-index:9998;font:12px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#333}' +
-      '@media (prefers-color-scheme:dark){#gsync{color:#ddd}}' +
-      '#gsync-btn{cursor:pointer;border:1px solid rgba(47,111,94,.45);background:#fff;color:#2f6f5e;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;letter-spacing:.02em;backdrop-filter:blur(8px);box-shadow:0 3px 14px rgba(0,0,0,.14);opacity:.92;transition:opacity .18s,transform .18s}' +
-      '#gsync-btn:hover{opacity:1;transform:translateY(-1px)}' +
-      '@media (prefers-color-scheme:dark){#gsync-btn{background:#1f2422;color:#8fd0bd;border-color:rgba(143,208,189,.4)}}' +
-      '#gsync-btn[data-s="ok"]{color:#2f6f5e}' +
-      '#gsync-btn[data-s="error"],#gsync-btn[data-s="conflict"],#gsync-btn[data-s="nokv"]{color:#b4592c;border-color:rgba(200,120,60,.55)}' +
-      '#gsync-btn[data-s="guest"]{color:#2f6f5e}' +
-      '#gsync-panel{position:absolute;right:0;bottom:44px;width:296px;padding:14px;border-radius:14px;background:#fff;border:1px solid rgba(0,0,0,.1);box-shadow:0 10px 34px rgba(0,0,0,.18);color:#1f2421;text-align:left}' +
-      '@media (prefers-color-scheme:dark){#gsync-panel{background:#1e1f22;color:#ddd;border-color:rgba(255,255,255,.12)}}' +
-      '#gsync-panel h4{margin:0 0 4px;font-size:14px;font-weight:600}' +
-      '#gsync-panel .sub{margin:0 0 10px;font-size:11px;line-height:1.6;color:#6b7570}' +
-      '@media (prefers-color-scheme:dark){#gsync-panel .sub{color:#9aa39e}}' +
-      '#gsync-panel input{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid rgba(120,120,120,.4);border-radius:9px;font:12.5px/1.4 inherit;background:transparent;color:inherit;margin-bottom:8px}' +
-      '#gsync-panel .row{display:flex;gap:6px;margin-bottom:8px}' +
-      '#gsync-panel .row input{flex:1;margin-bottom:0;min-width:0}' +
-      '#gsync-panel button{cursor:pointer;padding:8px 12px;border-radius:9px;border:1px solid rgba(120,120,120,.4);background:transparent;color:inherit;font-size:12.5px;white-space:nowrap}' +
-      '#gsync-panel button.pri{background:#2f6f5e;border-color:#2f6f5e;color:#fff;width:100%;font-weight:600}' +
-      '#gsync-panel button:disabled{opacity:.5}' +
-      '#gsync-panel .links{display:flex;justify-content:space-between;margin-top:8px;font-size:11.5px}' +
-      '#gsync-panel .links a{cursor:pointer;color:#2f6f5e;text-decoration:none}' +
-      '@media (prefers-color-scheme:dark){#gsync-panel .links a{color:#8fd0bd}}' +
-      '#gs-msg{margin:8px 0 0;font-size:11.5px;line-height:1.6;color:#b4592c;min-height:1em}' +
-      '#gsync-panel[data-view="user"] .guest-only{display:none}' +
-      '#gsync-panel[data-view="guest"] .user-only{display:none}' +
-      '#gs-email-view{font-size:12.5px;margin:0 0 10px;word-break:break-all}' +
-      '#gsync-panel button.blk{display:block;width:100%;margin-bottom:6px}' +
-      '.gsync-hint{position:absolute;right:0;bottom:44px;white-space:nowrap;padding:7px 11px;border-radius:10px;background:#2f6f5e;color:#fff;font-size:12px;box-shadow:0 6px 20px rgba(0,0,0,.2)}' +
-      '.gsync-hint:after{content:"";position:absolute;right:22px;bottom:-5px;width:9px;height:9px;background:#2f6f5e;transform:rotate(45deg)}';
-    document.head.appendChild(css);
-
-    var box = el('div');
+    var box = document.createElement('div');
     box.id = 'gsync';
+    box.className = 'gh-account-slot';
     box.innerHTML =
-      '<div id="gsync-panel" hidden data-view="guest">' +
-        '<p class="sub" id="gsync-state"></p>' +
+      '<button id="gsync-btn" type="button" class="gh-acc-btn">登录 / 注册</button>' +
+      '<div id="gsync-panel" class="gh-acc-pop" hidden data-view="guest" role="dialog" aria-modal="true" aria-label="登录与进度同步">' +
+        '<button type="button" class="gh-acc-close" id="gs-close" aria-label="关闭">✕</button>' +
         '<div class="guest-only">' +
           '<h4 id="gs-title">邮箱登录</h4>' +
-          '<p class="sub">进度跟着账号走，换设备用同一个邮箱登录即可。</p>' +
-          '<input id="gs-email" type="email" placeholder="邮箱" autocomplete="username" spellcheck="false">' +
+          '<p class="sub">登录后跨设备同步本页学习进度；gahaga.eu.cc 与 gahagahaga.eu.cc 账号互通，但需各登一次。</p>' +
+          '<input id="gs-email" type="email" placeholder="邮箱" autocomplete="username" inputmode="email" spellcheck="false">' +
           '<input id="gs-pass" type="password" placeholder="密码（至少 8 位）" autocomplete="current-password">' +
-          '<div class="row" id="gs-code-row" hidden><input id="gs-code" type="text" inputmode="numeric" maxlength="6" placeholder="6 位验证码"><button type="button" id="gs-send">发送验证码</button></div>' +
+          '<div class="gh-acc-row" id="gs-code-row" hidden><input id="gs-code" type="text" inputmode="numeric" maxlength="6" placeholder="6 位验证码" autocomplete="one-time-code"><button type="button" id="gs-send">发送验证码</button></div>' +
           '<button type="button" class="pri" id="gs-primary">登录</button>' +
-          '<div class="links"><a id="gs-switch">没有账号？注册</a><a id="gs-forgot">忘记密码</a></div>' +
+          '<div class="gh-acc-links"><a id="gs-switch">没有账号？注册</a><a id="gs-forgot">忘记密码</a></div>' +
           '<p id="gs-msg"></p>' +
         '</div>' +
         '<div class="user-only">' +
-          '<h4>账号进度同步</h4>' +
-          '<p id="gs-email-view"></p>' +
+          '<h4>账号与进度同步</h4>' +
+          '<p class="gh-acc-email" id="gs-email-view"></p>' +
+          '<p class="gh-sub" id="gsync-state"></p>' +
           '<button type="button" class="pri blk" id="gs-sync">立即同步</button>' +
           '<button type="button" class="blk" id="gs-logout">退出登录</button>' +
-          '<p class="sub">退出后进度仍留在这台设备，只是不再上传。</p>' +
+          '<p class="gs-user-note">退出后进度仍保存在这台设备的浏览器里，只是不再上传。</p>' +
         '</div>' +
-      '</div>' +
-      '<button id="gsync-btn" type="button">☁ 登录同步</button>';
-    document.body.appendChild(box);
+      '</div>';
+    var slot = document.querySelector('[data-account-slot]');
+    if (slot) slot.appendChild(box); else { box.classList.add('gh-acc-fixed'); document.body.appendChild(box); }
+    var mask = document.createElement('div');
+    mask.id = 'gs-mask'; mask.className = 'gh-acc-mask'; mask.hidden = true;
+    document.body.appendChild(mask);
 
-    document.getElementById('gsync-btn').onclick = function () {
-      var p = document.getElementById('gsync-panel');
-      p.hidden = !p.hidden;
-      p.setAttribute('data-view', me ? 'user' : 'guest');
+    var panel = document.getElementById('gsync-panel');
+    function openPanel() {
+      panel.hidden = false; mask.hidden = false; document.body.classList.add('gh-acc-open');
+      panel.setAttribute('data-view', me ? 'user' : 'guest');
       document.getElementById('gs-email-view').textContent = me || '';
-      document.getElementById('gs-msg').textContent = '';
+      setMsg('');
       applyMode();
       paint();
+    }
+    function closePanel() {
+      panel.hidden = true; mask.hidden = true; document.body.classList.remove('gh-acc-open');
+    }
+    window.__gsyncClose = closePanel;
+
+    document.getElementById('gsync-btn').onclick = function (e) {
+      e.preventDefault(); e.stopPropagation();
+      if (panel.hidden) openPanel(); else closePanel();
     };
+    document.getElementById('gs-close').onclick = closePanel;
+    mask.addEventListener('click', closePanel);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) closePanel(); });
 
     document.getElementById('gs-switch').onclick = function () {
       mode = mode === 'login' ? 'register' : 'login';
@@ -931,7 +918,8 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
       var btn = this; btn.disabled = true;
       var purpose = mode === 'reset' ? 'reset' : 'register';
       authPost('send', { email: email, purpose: purpose }).then(function (r) {
-        handleAuthResult(r, true);
+        if (r.ok) setMsg(r.j.message || '验证码已发送，10 分钟内有效', true);
+        else { setMsg(r.j.error || ('发送失败（' + r.status + '）')); }
         btn.disabled = false;
       }).catch(function () { setMsg('网络不通，稍后再试'); btn.disabled = false; });
     };
@@ -960,8 +948,7 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
       authPost('logout', {}).then(function () {
         me = ''; setUser('');
         status = 'guest';
-        document.getElementById('gsync-panel').setAttribute('data-view', 'guest');
-        applyMode();
+        closePanel();
         paint();
       }).catch(function () {});
     };
@@ -986,7 +973,6 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
   pullAtBoot();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ui);
   else ui();
-  if (!me) hintOnce();
   window.addEventListener('pagehide', function () { if (me && M.dirty) push('beacon'); });
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden' && me && M.dirty) push('beacon');
@@ -996,7 +982,7 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
 
 </script>
 </head>
-<body>
+<body class="gh-app">
 <div id="rdbar"></div>
 <div id="tip"></div>
 <div id="tcard" role="dialog" aria-label="术语解释"></div>
@@ -1016,6 +1002,7 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
         <p>Computer Science: An Overview<br>Brookshear · 双语精读</p>
       </div>
     </div>
+    <a class="gh-back gh-back-side" href="https://gahaga.eu.cc/" title="返回 gahaga.eu.cc 首页">← 返回 gahaga.eu.cc</a>
     <div class="gauge">
       <div class="gauge-row"><span>学习进度</span><b id="pct">0%</b></div>
       <div class="bar"><i id="pbar" style="width:0%"></i></div>
@@ -1048,6 +1035,8 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
       </button>
       <div class="crumb"><b id="crumb">学习地图</b></div>
       <div class="sp"></div>
+      <a class="gh-back gh-back-top" href="https://gahaga.eu.cc/" title="返回 gahaga.eu.cc 首页">← 返回 gahaga.eu.cc</a>
+      <span class="gh-account-slot" data-account-slot></span>
       <button class="iconbtn" id="palBtn" aria-label="搜索（Ctrl+K）">
         <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="7" cy="7" r="4.6"/><path d="M10.5 10.5L14 14"/></svg>
       </button>

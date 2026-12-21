@@ -42,15 +42,16 @@
     updateHub();
   }
 
-  // ---------- 标签切换（学习 / 刷题） ----------
+  // ---------- 标签切换（学习 / 刷题 / 原卷模考） ----------
   var switchBtns = document.querySelectorAll('.switch button[data-tab]');
+  var TAB_IDS = { learn: 'tab-learn', quiz: 'tab-quiz', papers: 'tab-papers' };
   function showTab(name, updateHash) {
-    if (!document.getElementById('tab-learn') || !document.getElementById('tab-quiz')) return;
-    var learn = document.getElementById('tab-learn');
-    var quiz = document.getElementById('tab-quiz');
-    var isQuiz = name === 'quiz';
-    learn.hidden = isQuiz;
-    quiz.hidden = !isQuiz;
+    var target = TAB_IDS[name];
+    if (!target || !document.getElementById(target)) return;
+    Object.keys(TAB_IDS).forEach(function (k) {
+      var sec = document.getElementById(TAB_IDS[k]);
+      if (sec) sec.hidden = k !== name;
+    });
     for (var i = 0; i < switchBtns.length; i++) {
       var b = switchBtns[i];
       var on = b.getAttribute('data-tab') === name;
@@ -58,16 +59,17 @@
       b.setAttribute('aria-selected', on ? 'true' : 'false');
     }
     if (updateHash) {
-      try { history.replaceState(null, '', isQuiz ? '#quiz' : location.pathname + location.search); } catch (e) {}
+      try { history.replaceState(null, '', name === 'learn' ? location.pathname + location.search : '#' + name); } catch (e) {}
     }
-    if (isQuiz && window.__reviewRender) window.__reviewRender();
+    if (name === 'quiz' && window.__reviewRender) window.__reviewRender();
+    if (name === 'papers' && window.__papersRender) window.__papersRender();
   }
   for (var sb = 0; sb < switchBtns.length; sb++) {
     switchBtns[sb].addEventListener('click', function () {
       showTab(this.getAttribute('data-tab'), true);
     });
   }
-  if (location.hash === '#quiz') showTab('quiz', false);
+  if (location.hash === '#quiz' || location.hash === '#papers') showTab(location.hash.slice(1), false);
 
   // ---------- 刷题 ----------
   var QUIZ = window.REVIEW_QUIZ;
@@ -91,6 +93,8 @@
 
   var draftMulti = null; // 当前多选未提交的选择
   var draftFor = null;   // 对应题目 id
+  var draftPhotos = {};  // 简答题本次会话的手写照片（不落 localStorage）
+  var pageAI = {};       // 本次会话的 AI 批改结果
   var tipMsg = '';
   var tipTimer = null;
 
@@ -182,6 +186,17 @@
       '</div>';
   }
 
+  function paintShortAI(qid) {
+    var box = document.getElementById('shortAI');
+    if (!box) return;
+    var st = pageAI[qid];
+    if (!st) { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false;
+    var body = st.text ? ReviewAI.md(st.text) : (st.error ? esc(st.error) : '正在识别与批改，请稍候…');
+    var tag = st.loading ? '<span class="ai-spin">批改中…</span>' : (st.error ? '<span class="ai-err-tag">未完成</span>' : '<span class="ai-done-tag">AI 批改 · 仅供参考</span>');
+    box.innerHTML = '<div class="ai-head"><span class="ai-tag">AI 批改</span>' + tag + '</div><div class="ai-body">' + body + '</div>';
+  }
+
   function renderQuestion() {
     var list = listIndices();
     if (!list.length) {
@@ -233,10 +248,30 @@
         (!answered ? '<button class="btn primary" id="fillSubmit">提交</button>' : '') + '</div>';
     } else if (q.type === 'short') {
       var revealed = !!(a && a.revealed);
-      optsHtml = '<textarea class="short-input" id="shortInput" placeholder="先自己写要点，再查看参考答案"' + (revealed ? ' readonly' : '') + '>' + (a && a.value ? esc(a.value) : '') + '</textarea>';
-      if (!revealed) {
-        optsHtml += '<div class="actions"><button class="btn primary" id="shortReveal">查看参考答案</button></div>';
-      } else {
+      var photos = draftPhotos[q.id] || [];
+      var photoHtml = '';
+      if (photos.length) {
+        photoHtml = '<div class="ans-photos" id="shortPhotoList">';
+        for (var p = 0; p < photos.length; p++) {
+          photoHtml += '<span class="ans-thumb"><img src="' + photos[p].dataUrl + '" alt="手写答案 ' + (p + 1) + '"><button type="button" class="ans-thumb-x" data-rmphoto="' + p + '" aria-label="移除这张照片">✕</button></span>';
+        }
+        photoHtml += '</div>';
+      }
+      optsHtml = '<textarea class="short-input" id="shortInput" placeholder="先自己写要点；公式多可直接拍照上传，让 AI 批改"' + (revealed ? ' readonly' : '') + '>' + (a && a.value ? esc(a.value) : '') + '</textarea>' +
+        photoHtml +
+        '<div class="photo-actions">' +
+          '<input type="file" id="shortPhotoCam" accept="image/*" capture="environment" hidden>' +
+          '<input type="file" id="shortPhotoFile" accept="image/*" multiple hidden>' +
+          '<button type="button" class="btn small" id="shortCamBtn">📷 拍照</button>' +
+          '<button type="button" class="btn small" id="shortFileBtn">🖼 上传图片</button>' +
+          '<span class="photo-hint">照片仅用于本次 AI 批改，不会保存到服务器</span>' +
+        '</div>' +
+        '<div class="actions">' +
+          (!revealed ? '<button class="btn primary" id="shortReveal">查看参考答案</button>' : '') +
+          '<button class="btn" id="shortAIBtn">AI 批改</button>' +
+        '</div>' +
+        '<div class="ai-box" id="shortAI" hidden></div>';
+      if (revealed) {
         optsHtml += '<div class="feedback good"><div class="verdict">参考答案</div><div class="explain" style="color:var(--ink)">' + q.ref + '</div></div>';
         if (!answered) {
           optsHtml += '<div class="actions"><button class="btn" id="shortRight">我答到了要点 ✓</button><button class="btn" id="shortWrong">没答到 ✗</button></div>';
@@ -274,6 +309,7 @@
         '</div>' +
       '</div>' +
       renderDots(list);
+    if (q.type === 'short') paintShortAI(q.id);
 
     // --- bind ---
     if (q.type === 'single' || q.type === 'judge') {
@@ -321,6 +357,59 @@
         if (fi) setTimeout(function () { try { fi.focus({ preventScroll: true }); } catch (e) {} }, 0);
       }
     } else if (q.type === 'short') {
+      // 手写照片 + AI 批改（本页会话内有效）
+      var camBtn = document.getElementById('shortCamBtn');
+      var fileBtn = document.getElementById('shortFileBtn');
+      var camInput = document.getElementById('shortPhotoCam');
+      var fileInput = document.getElementById('shortPhotoFile');
+      function addPhotos(files) {
+        if (!window.ReviewAI) { showTip('AI 批改脚本还没加载，请刷新页面'); return; }
+        var have = (draftPhotos[q.id] || []).length;
+        var list = Array.prototype.slice.call(files || []).slice(0, Math.max(0, 4 - have));
+        if (!list.length) { showTip('每题最多上传 4 张照片'); return; }
+        showTip('正在压缩图片…');
+        Promise.all(list.map(function (f) { return ReviewAI.readImage(f); })).then(function (arr) {
+          draftPhotos[q.id] = (draftPhotos[q.id] || []).concat(arr).slice(0, 4);
+          tipMsg = '';
+          render();
+        }).catch(function (err) { showTip((err && err.message) || '图片读取失败，请重试'); });
+      }
+      if (camBtn && camInput) camBtn.addEventListener('click', function () { camInput.click(); });
+      if (fileBtn && fileInput) fileBtn.addEventListener('click', function () { fileInput.click(); });
+      if (camInput) camInput.addEventListener('change', function () { addPhotos(this.files); this.value = ''; });
+      if (fileInput) fileInput.addEventListener('change', function () { addPhotos(this.files); this.value = ''; });
+      var rms = quizRoot.querySelectorAll('[data-rmphoto]');
+      for (var rmi = 0; rmi < rms.length; rmi++) {
+        rms[rmi].addEventListener('click', function () {
+          var idx = parseInt(this.getAttribute('data-rmphoto'), 10);
+          if (draftPhotos[q.id]) { draftPhotos[q.id].splice(idx, 1); render(); }
+        });
+      }
+      var aiBtn = document.getElementById('shortAIBtn');
+      if (aiBtn) aiBtn.addEventListener('click', function () {
+        var ta = document.getElementById('shortInput');
+        var text = ta ? ta.value : '';
+        var photos = (draftPhotos[q.id] || []).map(function (x) { return x.dataUrl; });
+        if (!text.trim() && !photos.length) { showTip('先写文字答案，或点「拍照 / 上传图片」再让 AI 批改。'); return; }
+        if (!window.ReviewAI) { showTip('AI 批改脚本还没有加载，请刷新页面'); return; }
+        pageAI[q.id] = { loading: true, text: '' };
+        paintShortAI(q.id);
+        var prompt = '你是一位认真、严格的大学课程阅卷老师。请批改下面这道简答题。\n\n【题目】\n' + plain(q.q) + '\n\n【参考答案要点】\n' + plain(q.ref) + '\n\n【学生作答】\n' + (text.trim() || '（学生没有输入文字，答案见附图手写照片）') +
+          (photos.length ? '\n（另附 ' + photos.length + ' 张学生手写答案照片，请先识别手写作答再批改；看不清就直说，不要编造）' : '') +
+          '\n\n请用中文简洁回答：\n1. **结论**：答对 / 部分正确 / 需加强（可给 0–100 的掌握度）\n2. **答对的要点**：逐条列出\n3. **遗漏或错误**：指出具体缺了哪个关键词/哪一步\n4. **怎么改**：给出一句可直接记住的补充答案';
+        ReviewAI.grade({
+          prompt: prompt,
+          images: photos,
+          title: (window.REVIEW_TITLE || document.title) + ' · 简答题 AI 批改',
+          onDelta: function (txt) { if (pageAI[q.id]) { pageAI[q.id].text = txt; paintShortAI(q.id); } }
+        }).then(function (full) {
+          pageAI[q.id] = { loading: false, text: full };
+          paintShortAI(q.id);
+        }).catch(function (err) {
+          pageAI[q.id] = { loading: false, error: (err && err.message) ? err.message : '批改失败，请稍后再试' };
+          paintShortAI(q.id);
+        });
+      });
       if (!answered) {
         var rv = document.getElementById('shortReveal');
         if (rv) rv.addEventListener('click', function () {

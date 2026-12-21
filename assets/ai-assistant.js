@@ -61,17 +61,9 @@
       subEl = el('aia-sub'), input = el('aia-input'), sendBtn = el('aia-send'),
       selBtn = el('aia-sel-btn'), quoteBox = el('aia-quote'), quoteText = el('aia-quote-text');
 
-  // 页面上有进度同步按钮（#gsync，由页面脚本动态创建）时，把 AI 按钮让上一格
-  function updateShift() {
-    root.dataset.shift = document.getElementById('gsync') ? 'true' : 'false';
-  }
+  // 账号入口已移到页头右上角，右下角只保留 AI 按钮，不再避让。
+  function updateShift() { root.dataset.shift = 'false'; }
   updateShift();
-  if (document.readyState !== 'complete') window.addEventListener('load', updateShift);
-  setTimeout(updateShift, 800);
-  setTimeout(updateShift, 2000);
-  try {
-    new MutationObserver(updateShift).observe(document.body, { childList: true });
-  } catch (e) {}
 
   // ---------- 工具 ----------
   function esc(s) {

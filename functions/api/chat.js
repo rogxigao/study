@@ -7,6 +7,7 @@
  *   AI_API_KEY    （必需）上游 API 的密钥
  *   AI_BASE_URL   （必需）OpenAI 兼容接口根地址，如 https://api.deepseek.com/v1
  *   AI_MODEL      （必需）模型名，如 deepseek-chat
+ *   AI_VISION_MODEL（可选）带图片（拍照批改）时使用的视觉模型名；不配则仍用 AI_MODEL
  *   AI_ACCESS_CODE（可选）配了就必须在请求头 x-access-code 里带上同一个值
  *
  * POST /api/chat
@@ -17,6 +18,9 @@
 const MAX_MESSAGES = 24;
 const MAX_MSG_CHARS = 8000;
 const MAX_PAGE_CHARS = 24000;
+const MAX_IMAGES = 4;
+const MAX_IMG_CHARS = 3200000; // 单张压缩后的 data URL 上限（约 2.4MB 原图）
+const IMG_URL_RE = /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i;
 
 export async function onRequest(context) {
   const { request, env } = context;
@@ -46,14 +50,39 @@ export async function onRequest(context) {
 
   const rawMessages = Array.isArray(payload && payload.messages) ? payload.messages : [];
   const messages = [];
+  let images = 0;
   for (const m of rawMessages.slice(-MAX_MESSAGES)) {
     if (!m || (m.role !== 'user' && m.role !== 'assistant')) continue;
-    const content = String(m.content || '').slice(0, MAX_MSG_CHARS);
-    if (content.trim()) messages.push({ role: m.role, content });
+    let content = null;
+    if (typeof m.content === 'string') {
+      const s = m.content.slice(0, MAX_MSG_CHARS);
+      if (s.trim()) content = s;
+    } else if (Array.isArray(m.content) && m.role === 'user') {
+      const parts = [];
+      for (const part of m.content) {
+        if (!part || typeof part !== 'object') continue;
+        if (part.type === 'text' || part.type === 'input_text') {
+          const s = String(part.text || '').slice(0, MAX_MSG_CHARS);
+          if (s.trim()) parts.push({ type: 'text', text: s });
+        } else if (part.type === 'image_url' || part.type === 'input_image') {
+          const url = typeof part.image_url === 'string' ? part.image_url : (part.image_url && part.image_url.url);
+          if (typeof url === 'string' && url.length <= MAX_IMG_CHARS && IMG_URL_RE.test(url) && images < MAX_IMAGES) {
+            parts.push({ type: 'image_url', image_url: { url } });
+            images++;
+          }
+        }
+      }
+      const hasText = parts.some((p) => p.type === 'text' && p.text.trim());
+      const hasImage = parts.some((p) => p.type === 'image_url');
+      if (parts.length && (hasText || hasImage)) content = parts;
+    }
+    if (content) messages.push({ role: m.role, content });
   }
   if (!messages.length || messages[messages.length - 1].role !== 'user') {
     return json({ error: '缺少提问内容' }, 400);
   }
+  // 带图片时优先用支持视觉的模型（可选环境变量 AI_VISION_MODEL），未单独配置则沿用 AI_MODEL
+  const model = images > 0 ? (env.AI_VISION_MODEL || env.AI_MODEL) : env.AI_MODEL;
 
   const page = (payload && payload.page) || {};
   const pageTitle = String(page.title || '').slice(0, 200);
@@ -78,7 +107,7 @@ export async function onRequest(context) {
         'Authorization': 'Bearer ' + env.AI_API_KEY,
       },
       body: JSON.stringify({
-        model: env.AI_MODEL,
+        model,
         stream: true,
         temperature: 0.3,
         messages: [{ role: 'system', content: system }, ...messages],

@@ -7,13 +7,18 @@
 <title>计算机科学概论 · 期末复习 | 课程精读</title>
 <meta name="description" content="计算机科学概论 2026-2027(1) 期末复习：题型、核心定义、缩写表、进制与补码、软件工程、网络、样题精讲与在线刷题。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2324483e'/%3E%3Ctext x='32' y='46' font-family='Georgia,serif' font-size='34' font-weight='700' fill='%23ffffff' text-anchor='middle'%3E%E8%AF%BB%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/account.css?v=20261221b">
+<link rel="stylesheet" href="../assets/papers.css?v=20261221b">
 <link rel="stylesheet" href="../assets/review.css?v=20261221a">
 <link rel="stylesheet" href="../../assets/ai-assistant.css?v=20261221a">
 </head>
 <body data-key="cs">
 <div class="topbar"><div class="topbar-in">
-  <div class="crumb"><a href="../../">课程精读</a> / <a href="../">期末复习</a> / 计算机科学概论</div>
-  <div class="tagline">FINAL REVIEW · CS</div>
+  <div class="topbar-left">
+    <a class="gh-back" href="https://gahaga.eu.cc/" title="返回 gahaga.eu.cc 首页">← 返回 gahaga.eu.cc</a>
+    <div class="crumb"><a href="../../">课程精读</a> / <a href="../">期末复习</a> / 计算机科学概论</div>
+  </div>
+  <div class="topbar-right"><span class="gh-account-slot" data-account-slot></span></div>
 </div></div>
 
 <main class="wrap narrow">
@@ -33,6 +38,7 @@
 <div class="switch" role="tablist" aria-label="学习与刷题切换">
   <button data-tab="learn" class="on" role="tab" aria-selected="true">学习内容</button>
   <button data-tab="quiz" role="tab" aria-selected="false">刷题练习<em>26</em></button>
+  <button data-tab="papers" role="tab" aria-selected="false">原卷模考<em>2</em></button>
 </div>
 
 <section id="tab-learn">
@@ -268,6 +274,10 @@
   <div id="quizApp" aria-live="polite"></div>
 </section>
 
+<section id="tab-papers" hidden>
+  <div id="papersApp"><div class="empty-quiz">正在加载原卷…</div></div>
+</section>
+
 <footer class="site">
   <span>期末复习 · 计算机科学概论 · 2026-2027(1)</span>
   <span><a href="../">期末复习总览</a> · <a href="../../">课程精读</a></span>
@@ -305,7 +315,11 @@ window.REVIEW_QUIZ = [
   { id:'cs26', type:'short', tag:'数据库', q:'数据库模型主要有哪两类？并各用一句话说明。', ref:'关系数据库模型（relational database model）：用二维表（关系）及元组/属性表示数据；面向对象数据库模型（object-oriented database model）：用对象、类、封装、继承等面向对象概念组织数据。', explain:'清单还提到 Operations to manipulate tuples（插入、删除、更新、选择、投影、连接等）。' }
 ];
 </script>
+<script src="../assets/ai-grade.js?v=20261221b"></script>
 <script src="../assets/review.js?v=20261221a"></script>
+<script src="../assets/papers-data.js?v=20261221b"></script>
+<script src="../assets/papers.js?v=20261221b"></script>
 <script src="../../assets/ai-assistant.js?v=20261221a" defer></script>
+<script src="../../assets/account.js?v=20261221b"></script>
 </body>
 </html>
