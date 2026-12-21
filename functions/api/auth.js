@@ -293,7 +293,7 @@ async function actionLogout(env, req) {
 
 /* ---------- 入口 ---------- */
 
-export async function onRequest(context) {
+async function handle(context) {
   const { request, env } = context;
   const url = new URL(request.url);
   const action = url.searchParams.get('action') || '';
@@ -326,5 +326,14 @@ export async function onRequest(context) {
     case 'reset': return actionReset(env, request, body);
     case 'logout': return actionLogout(env, request);
     default: return json({ error: 'action 不支持' }, 400);
+  }
+}
+
+// Pages Functions 入口：任何未预期异常都转成可读 JSON（否则边缘只给 "error code: 502"）
+export async function onRequest(context) {
+  try {
+    return await handle(context);
+  } catch (e) {
+    return json({ error: '内部错误', detail: String((e && e.stack) || e).slice(0, 400) }, 500);
   }
 }
