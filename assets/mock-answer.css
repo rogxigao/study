@@ -1,0 +1,44 @@
+/* C语言模拟考页底部的「在线作答 + AI 批改」 */
+.ma-card{
+  margin: 26px 0 8px; padding: 20px 20px 16px;
+  background: var(--surface, #fff); border: 1px solid var(--line, #E6E1D6); border-radius: 14px;
+  box-shadow: 0 14px 34px -26px rgba(0,0,0,.35);
+}
+.ma-card h2{font-family: var(--serif, Georgia, "Songti SC", serif); font-size: 22px; margin: 0 0 6px; font-weight: 600; color: var(--ink, #17181A);}
+.ma-card .ma-sub{margin: 0 0 12px; font-size: 12.5px; line-height: 1.75; color: var(--ink3, #8B8C90);}
+.ma-card textarea{
+  width: 100%; box-sizing: border-box; min-height: 120px; resize: vertical;
+  padding: 11px 12px; border: 1px solid var(--line, #E6E1D6); border-radius: 10px;
+  background: var(--s2, #F4F1EA); color: var(--ink, #17181A);
+  font: 14px/1.7 var(--sans, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif); outline: none;
+}
+.ma-card textarea:focus{border-color: var(--accent, #24483E); box-shadow: 0 0 0 3px var(--accent-soft, #E4EDE9);}
+.ma-photos{display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 2px;}
+.ma-thumb{position: relative; width: 86px; height: 86px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line, #E6E1D6); background: var(--s2, #F4F1EA); flex: 0 0 auto;}
+.ma-thumb img{width: 100%; height: 100%; object-fit: cover; display: block;}
+.ma-thumb-x{position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(0,0,0,.62); color: #fff; font-size: 12px; line-height: 22px; padding: 0; cursor: pointer;}
+.ma-row{display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0;}
+.ma-btn{
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  padding: 8px 14px; border-radius: 9px; border: 1px solid var(--line, #E6E1D6);
+  background: var(--surface, #fff); color: var(--ink2, #4B4D52);
+  font: 500 13px/1.4 var(--sans, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif); cursor: pointer;
+  transition: border-color .2s, color .2s, background .2s;
+}
+.ma-btn:hover{border-color: var(--accent, #24483E); color: var(--accent, #24483E); background: var(--accent-soft, #E4EDE9);}
+.ma-btn.pri{background: var(--accent, #24483E); border-color: var(--accent, #24483E); color: #fff; font-weight: 600;}
+.ma-btn.pri:hover{filter: brightness(1.06); color: #fff;}
+@media (prefers-color-scheme: dark){ .ma-btn.pri{color: #141416;} .ma-btn.pri:hover{color: #141416;} .ma-btn:hover{border-color: var(--accent, #8FBFB0); color: var(--accent, #8FBFB0); background: var(--accent-soft, #1F2E2A);} }
+.ma-btn:disabled{opacity: .5; cursor: default;}
+.ma-hint{font-size: 11.5px; color: var(--ink3, #8B8C90); line-height: 1.5;}
+.ma-msg{font-size: 12.5px; color: #93651A; min-height: 1em; margin: 8px 0 0;}
+.ma-out{margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--accent-soft, #E4EDE9); border: 1px solid rgba(36,72,62,.25); font-size: 13.5px; line-height: 1.8; color: var(--ink, #17181A);}
+.ma-out[hidden]{display: none !important;}
+.ma-out .ma-head{display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--ink3, #8B8C90); margin-bottom: 6px;}
+.ma-out .ma-head b{color: var(--accent, #24483E); font-weight: 600; letter-spacing: .1em; font-size: 10.5px;}
+.ma-out .ma-body{white-space: pre-wrap; overflow-wrap: anywhere;}
+@media (max-width: 560px){
+  .ma-card{padding: 16px 14px 12px;}
+  .ma-card h2{font-size: 19px;}
+  .ma-thumb{width: 72px; height: 72px;}
+}
