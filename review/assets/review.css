@@ -351,6 +351,8 @@ footer.site a:hover{color:var(--accent);}
 .ai-body{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);}
 .ai-body strong{color:var(--ink);}
 .ai-body code{font-family:var(--mono);background:var(--surface);padding:1px 5px;border-radius:4px;font-size:.92em;}
+.ai-body pre.ai-code{margin:8px 0;padding:9px 11px;background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow-x:auto;white-space:pre;font:12px/1.65 var(--mono);color:var(--ink);}
+.ai-body pre.ai-code code{background:none;padding:0;font-size:inherit;}
 .ai-spin{color:var(--gold);}
 .ai-err-tag{color:var(--bad);}
 .ai-done-tag{color:var(--accent);}

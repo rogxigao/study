@@ -14,12 +14,28 @@
     });
   }
 
-  function md(text) {
-    var s = esc(text);
+  function inlineMd(raw) {
+    var s = esc(raw);
     s = s.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
     s = s.replace(/`([^`\n]+)`/g, '<code>$1</code>');
-    s = s.replace(/^###?\s+(.+)$/gm, '<strong>$1</strong>');
+    s = s.replace(/^#{2,4}\s+(.+)$/gm, '<strong>$1</strong>');
     return s;
+  }
+
+  /* 只处理代码块（```lang ... ```）、加粗、行内代码、小标题；换行交给容器的 pre-wrap */
+  function md(text) {
+    var rest = String(text == null ? '' : text);
+    var out = '';
+    var last = 0;
+    var re = /```[ \t]*([\w+#.-]*)[ \t]*\r?\n?([\s\S]*?)(?:```|$)/g;
+    var m;
+    while ((m = re.exec(rest))) {
+      out += inlineMd(rest.slice(last, m.index));
+      out += '<pre class="ai-code"><code>' + esc(m[2].replace(/\r?\n$/, '')) + '</code></pre>';
+      last = re.lastIndex;
+    }
+    out += inlineMd(rest.slice(last));
+    return out;
   }
 
   /* 把用户选择的图片压缩成 JPEG data URL（长边 ≤ 1600px），避免请求过大 */

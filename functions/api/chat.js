@@ -16,7 +16,7 @@
  */
 
 const MAX_MESSAGES = 24;
-const MAX_MSG_CHARS = 8000;
+const MAX_MSG_CHARS = 16000;
 const MAX_PAGE_CHARS = 24000;
 const MAX_IMAGES = 4;
 const MAX_IMG_CHARS = 3200000; // 单张压缩后的 data URL 上限（约 2.4MB 原图）
