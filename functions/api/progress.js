@@ -16,12 +16,17 @@
 const SITES = new Set(['cs', 'math', 'discrete', 'mcm']);
 const MAX_BODY = 300 * 1024;
 const COOKIE = 'gh_sess';
+const SESS_TTL = 180 * 24 * 3600; // 秒：与 auth.js 保持一致
+const RENEW_AFTER_MS = 30 * 24 * 3600 * 1000; // 距上次签发/续期超过 30 天就续一次
 
-function json(obj, status = 200) {
-  return new Response(JSON.stringify(obj), {
-    status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
-  });
+function json(obj, status = 200, extraHeaders) {
+  const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
+  if (extraHeaders) Object.assign(headers, extraHeaders);
+  return new Response(JSON.stringify(obj), { status, headers });
+}
+
+function sessCookie(token) {
+  return `${COOKIE}=${token}; Path=/; Max-Age=${SESS_TTL}; HttpOnly; Secure; SameSite=Lax`;
 }
 
 async function sha256hex(s) {
@@ -39,13 +44,23 @@ function getCookie(req, name) {
   return '';
 }
 
-async function getEmail(env, req) {
+async function getSession(env, req) {
   const token = getCookie(req, COOKIE);
   if (!token || token.length < 20) return null;
   const th = await sha256hex(token);
   const s = await env.PROGRESS.get(`s:${th}`, 'json');
   if (!s || !s.email || s.exp < Date.now()) return null;
-  return s.email;
+  return { email: s.email, th, token, raw: s };
+}
+
+/* 自动登录续期：每 30 天第一次访问时，把会话和 cookie 再续 180 天。 */
+async function touchSession(env, req, s) {
+  const now = Date.now();
+  if (now - (s.raw.iat || 0) < RENEW_AFTER_MS) return null;
+  s.raw.iat = now;
+  s.raw.exp = now + SESS_TTL * 1000;
+  await env.PROGRESS.put(`s:${s.th}`, JSON.stringify(s.raw), { expirationTtl: SESS_TTL + 60 });
+  return sessCookie(s.token);
 }
 
 export async function onRequest(context) {
@@ -62,38 +77,41 @@ export async function onRequest(context) {
   const site = url.searchParams.get('site') || '';
   if (!SITES.has(site)) return json({ error: 'site 参数不支持' }, 400);
 
-  const email = await getEmail(env, request);
-  if (!email) return json({ error: '未登录', needLogin: true }, 401);
+  const sess = await getSession(env, request);
+  if (!sess) return json({ error: '未登录', needLogin: true }, 401);
+  const refreshed = await touchSession(env, request, sess);
+  const extra = refreshed ? { 'Set-Cookie': refreshed } : undefined;
+  const email = sess.email;
 
   const eh = await sha256hex(email);
   const storeKey = `p:${eh}:${site}`;
 
   if (request.method === 'GET') {
     const cur = await env.PROGRESS.get(storeKey, 'json');
-    if (!cur) return json({ updatedAt: 0, data: null });
-    return json({ updatedAt: cur.updatedAt, data: cur.data });
+    if (!cur) return json({ updatedAt: 0, data: null }, 200, extra);
+    return json({ updatedAt: cur.updatedAt, data: cur.data }, 200, extra);
   }
 
-  if (request.method !== 'POST') return json({ error: '方法不支持' }, 405);
+  if (request.method !== 'POST') return json({ error: '方法不支持' }, 405, extra);
 
   let payload;
   try {
     const raw = await request.text();
-    if (raw.length > MAX_BODY) return json({ error: '数据过大' }, 413);
+    if (raw.length > MAX_BODY) return json({ error: '数据过大' }, 413, extra);
     payload = JSON.parse(raw || '{}');
   } catch {
-    return json({ error: '不是合法 JSON' }, 400);
+    return json({ error: '不是合法 JSON' }, 400, extra);
   }
 
   const data = payload && payload.data;
-  if (!data || typeof data !== 'object' || Array.isArray(data)) return json({ error: 'data 必须是对象' }, 400);
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return json({ error: 'data 必须是对象' }, 400, extra);
 
   const now = Date.now();
   const cur = await env.PROGRESS.get(storeKey, 'json');
   if (cur && typeof cur.updatedAt === 'number' && cur.updatedAt > now + 5000) {
-    return json({ conflict: true, updatedAt: cur.updatedAt, data: cur.data }, 409);
+    return json({ conflict: true, updatedAt: cur.updatedAt, data: cur.data }, 409, extra);
   }
 
   await env.PROGRESS.put(storeKey, JSON.stringify({ updatedAt: now, data }), { expirationTtl: 60 * 60 * 24 * 365 * 3 });
-  return json({ updatedAt: now });
+  return json({ updatedAt: now }, 200, extra);
 }

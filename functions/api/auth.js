@@ -21,7 +21,8 @@
 
 const EMAIL_RE = /^[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}$/;
 const PBKDF2_ITER = 100000; // Cloudflare Workers WebCrypto 上限 100000
-const SESS_TTL = 30 * 24 * 3600; // 秒
+const SESS_TTL = 180 * 24 * 3600; // 秒：登录态 180 天，访问时自动续期
+const RENEW_AFTER_MS = 30 * 24 * 3600 * 1000; // 距上次签发/续期超过 30 天就续一次
 const COOKIE = 'gh_sess';
 
 /* ---------- 小工具 ---------- */
@@ -106,7 +107,17 @@ async function getSession(env, req) {
   const th = await sha256hex(token);
   const s = await env.PROGRESS.get(`s:${th}`, 'json');
   if (!s || !s.email || s.exp < Date.now()) return null;
-  return { email: s.email, eh: await sha256hex(s.email), th };
+  return { email: s.email, eh: await sha256hex(s.email), th, token, raw: s };
+}
+
+/* 自动登录续期：每 30 天第一次访问时，把会话和 cookie 再续 180 天。 */
+async function touchSession(env, req, s) {
+  const now = Date.now();
+  if (now - (s.raw.iat || 0) < RENEW_AFTER_MS) return null;
+  s.raw.iat = now;
+  s.raw.exp = now + SESS_TTL * 1000;
+  await env.PROGRESS.put(`s:${s.th}`, JSON.stringify(s.raw), { expirationTtl: SESS_TTL + 60 });
+  return sessCookie(s.token, new URL(req.url).hostname);
 }
 
 /* ---------- 动作 ---------- */
@@ -114,7 +125,8 @@ async function getSession(env, req) {
 async function newSession(env, email, host) {
   const token = b64url(crypto.getRandomValues(new Uint8Array(32)));
   const th = await sha256hex(token);
-  await env.PROGRESS.put(`s:${th}`, JSON.stringify({ email, exp: Date.now() + SESS_TTL * 1000 }), { expirationTtl: SESS_TTL + 60 });
+  const now = Date.now();
+  await env.PROGRESS.put(`s:${th}`, JSON.stringify({ email, exp: now + SESS_TTL * 1000, iat: now }), { expirationTtl: SESS_TTL + 60 });
   return { 'Set-Cookie': sessCookie(token, host) };
 }
 
@@ -193,7 +205,8 @@ async function handle(context) {
     if (action !== 'me') return json({ error: 'action 不支持' }, 400);
     const s = await getSession(env, request);
     if (!s) return json({ error: '未登录' }, 401);
-    return json({ ok: true, email: s.email });
+    const refreshed = await touchSession(env, request, s);
+    return json({ ok: true, email: s.email }, 200, refreshed ? { 'Set-Cookie': refreshed } : undefined);
   }
 
   if (request.method !== 'POST') return json({ error: '方法不支持' }, 405);
