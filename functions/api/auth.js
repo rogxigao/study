@@ -8,6 +8,7 @@
  *   POST /api/auth?action=login    {email, password}   密码登录，种 cookie
  *   POST /api/auth?action=logout                       清会话
  *   GET  /api/auth?action=me                           当前登录邮箱 / 401
+ *   GET  /api/auth?action=access                       当前账号能否访问主站 gahaga.eu.cc（管理员/白名单）
  *
  * 绑定与密钥（两个 Pages 项目都要）：
  *   KV  变量名 PROGRESS   → 命名空间 gahaga-progress
@@ -120,6 +121,21 @@ async function touchSession(env, req, s) {
   return sessCookie(s.token, new URL(req.url).hostname);
 }
 
+/* ---------- 主站访问白名单（cfg:access） ---------- */
+
+async function readMainAccess(env) {
+  let raw = null;
+  try { raw = await env.PROGRESS.get('cfg:access', 'json'); } catch {}
+  const enabled = !(raw && raw.enabled === false);
+  const emails = Array.isArray(raw && raw.emails) ? raw.emails.map((x) => String(x || '').trim().toLowerCase()).filter(Boolean) : [];
+  return { enabled, emails };
+}
+
+function adminEmailList(env) {
+  const raw = (env && env.ADMIN_EMAILS) || 'rogxigao@gmail.com';
+  return raw.split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+}
+
 /* ---------- 动作 ---------- */
 
 async function newSession(env, email, host) {
@@ -208,6 +224,15 @@ async function handle(context) {
   if (!env || !env.PROGRESS) return json({ error: '存储未配置（KV 绑定 PROGRESS）' }, 503);
 
   if (request.method === 'GET') {
+    if (action === 'access') {
+      const s = await getSession(env, request);
+      if (!s) return json({ error: '未登录', needLogin: true }, 401);
+      const acc = await readMainAccess(env);
+      const email = normEmail(s.email);
+      const admin = adminEmailList(env).includes(email);
+      const allowed = !acc.enabled || admin || acc.emails.includes(email);
+      return json({ ok: true, email, isAdmin: admin, allowed, accessEnabled: acc.enabled });
+    }
     if (action !== 'me') return json({ error: 'action 不支持' }, 400);
     const s = await getSession(env, request);
     if (!s) return json({ error: '未登录' }, 401);

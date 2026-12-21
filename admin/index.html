@@ -164,6 +164,10 @@ td .em{font-weight:600}
 .setting-bar .state .pill.dirty{background:var(--danger-soft);color:var(--danger)}
 .setting-bar .acts{display:flex;gap:8px;flex-wrap:wrap}
 .hint{font-size:11.5px;color:var(--muted);margin-top:5px}
+.ac-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 11px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-size:12px;color:var(--ink)}
+.ac-chip button{border:0;background:transparent;color:var(--muted);padding:0 4px;font-size:13px;line-height:1;cursor:pointer;border-radius:50%}
+.ac-chip button:hover{color:var(--danger);background:var(--danger-soft)}
+.ac-empty{font-size:12px;color:var(--muted);padding:4px 0}
 
 /* 弹层 / Toast */
 .modal-mask{position:fixed;inset:0;z-index:60;background:rgba(12,16,14,.45);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
@@ -256,6 +260,10 @@ td .em{font-weight:600}
       <button type="button" data-view="users">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         用户管理
+      </button>
+      <button type="button" data-view="access">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/></svg>
+        主站访问
       </button>
       <button type="button" data-view="settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -374,6 +382,63 @@ td .em{font-weight:600}
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- 主站访问白名单 -->
+    <section id="view-access" hidden>
+      <div class="card card-pad" style="margin-bottom:16px">
+        <div class="card-h">
+          <h3>gahaga.eu.cc 主站访问控制</h3>
+          <span class="badge" id="acBadge">—</span>
+        </div>
+        <p class="muted" style="margin:0 0 10px;font-size:12.5px;line-height:1.75">
+          开启白名单后，访问 <b>gahaga.eu.cc</b> 任意页面都需要先登录，且账号必须是管理员（<span class="mono">rogxigao@gmail.com</span>）或下方「已授权邮箱」里的邮箱；未登录或未授权账号会看到访问验证页。关闭时主站对所有人公开。
+        </p>
+        <div class="hint" style="line-height:1.9">
+          · 课程站 <b>gahagahaga.eu.cc</b> 的课程内容不受影响，照常访问与分享；<br>
+          · 两站登录态独立：被授权的用户需要在 <b>gahaga.eu.cc</b> 用该邮箱登录一次（还没账号可在验证页直接注册）；<br>
+          · 把邮箱加进名单并保存后立刻生效；从名单移除并保存后，该账号刷新主站就会重新被拦到验证页。
+        </div>
+      </div>
+
+      <form class="card" id="acForm" autocomplete="off">
+        <div class="card-pad">
+          <div class="setting-row">
+            <div class="t">开启主站访问白名单</div>
+            <div class="d">开启 = 仅管理员与下方授权邮箱可访问 gahaga.eu.cc；关闭 = 任何人都能访问。</div>
+            <label class="switch">
+              <input type="checkbox" id="acEnabled">
+              <span class="track"></span>
+              <span id="acEnabledTxt">已开启</span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div class="t">添加访问主站的用户邮箱</div>
+            <div class="d">输入邮箱后点「添加邮箱」加入下方待保存列表，然后点底部「保存访问名单」生效。邮箱不区分大小写，自动去重，最多 200 个。</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;max-width:600px">
+              <input class="input" id="acEmailInput" type="email" placeholder="name@example.com" autocomplete="off" spellcheck="false" style="flex:1 1 240px;margin:0">
+              <button class="btn" type="button" id="btnAcAdd">＋ 添加邮箱</button>
+            </div>
+            <p class="hint" id="acMsg" style="min-height:1.4em"></p>
+          </div>
+          <div class="setting-row">
+            <div class="t">已授权邮箱（<span id="acCount">0</span>）</div>
+            <div class="d">名单内的邮箱（管理员账号始终可访问，无需加入）。点邮箱后的 ✕ 可移除；改动后记得保存。</div>
+            <div id="acList" style="display:flex;flex-wrap:wrap;gap:8px;max-width:760px"></div>
+          </div>
+        </div>
+        <div class="setting-bar">
+          <div class="state">
+            <span class="pill" id="acPill">已同步</span>
+            <span id="acStateTxt">尚未修改</span>
+          </div>
+          <div class="acts">
+            <button class="btn ghost" type="button" id="btnReloadAc">重新加载</button>
+            <button class="btn" type="button" id="btnUndoAc" disabled>撤销修改</button>
+            <button class="btn pri" type="submit" id="btnSaveAc" disabled>保存访问名单</button>
+          </div>
+        </div>
+      </form>
     </section>
 
     <!-- 网站设置 -->
@@ -594,6 +659,7 @@ td .em{font-weight:600}
     users: { q: '', filter: 'all', page: 1, pageSize: 10, total: 0, pages: 1, list: [], reqId: 0 },
     settings: { saved: null, defaults: null, loaded: false },
     sectest: { saved: null, loaded: false },
+    access: { saved: null, working: { enabled: true, emails: [] }, loaded: false },
     editing: null,
     deleting: null
   };
@@ -704,6 +770,7 @@ td .em{font-weight:600}
   var VIEW_META = {
     overview: ['数据概览', '站点账号、同步与 AI 使用情况一览'],
     users: ['用户管理', '搜索、筛选、新增、编辑与删除用户账号'],
+    access: ['主站访问', '管理可访问 gahaga.eu.cc 主站的授权邮箱名单'],
     settings: ['网站设置', '注册开关、AI 开关与提示词配置，保存后立即生效'],
     sectest: ['安全测试', '配置红队演练的偏离提示词与允许回答范围，查看触发记录']
   };
@@ -712,7 +779,7 @@ td .em{font-weight:600}
     Array.prototype.forEach.call(document.querySelectorAll('#nav button'), function (b) {
       b.classList.toggle('active', b.getAttribute('data-view') === v);
     });
-    ['overview', 'users', 'settings', 'sectest'].forEach(function (name) {
+    ['overview', 'users', 'access', 'settings', 'sectest'].forEach(function (name) {
       $('view-' + name).hidden = name !== v;
     });
     var m = VIEW_META[v] || VIEW_META.overview;
@@ -720,6 +787,7 @@ td .em{font-weight:600}
     $('pageSub').textContent = m[1];
     $('nav').scrollLeft = 0;
     if (v === 'users' && !state.users.list.length) loadUsers();
+    if (v === 'access') loadAccess();
     if (v === 'sectest') { loadSecTest(); loadSecLogs(); }
   }
   $('nav').addEventListener('click', function (e) {
@@ -777,6 +845,8 @@ td .em{font-weight:600}
     if (typeof s.aiCustomUsers === 'number' && s.aiCustomUsers > 0) addChip('单账号自定义 AI 限制', s.aiCustomUsers + ' 个账号', true);
     var stcfg = o.sectest || { enabled: false, applyToAll: false };
     addChip('安全测试', stcfg.enabled ? (stcfg.applyToAll ? '全站测试中' : '仅测试账号') : '关闭', !!stcfg.enabled);
+    var accfg = o.access || { enabled: true, count: 0 };
+    addChip('主站访问', accfg.enabled ? ('仅授权邮箱（名单 ' + accfg.count + ' 个）') : '公开', !!accfg.enabled);
 
     var recent = $('recentList'); recent.innerHTML = '';
     if (!o.recent || !o.recent.length) {
@@ -834,6 +904,7 @@ td .em{font-weight:600}
       u.total = r.j.total || 0;
       u.pages = r.j.pages || 1;
       u.global = r.j.global || { aiDailyLimit: 0, aiIntervalSec: 0 };
+      u.accessEnabled = r.j.accessEnabled !== false;
       renderUsers();
     });
   }
@@ -861,6 +932,7 @@ td .em{font-weight:600}
         '<td><div class="em">' + esc(item.email) + '</div>' +
           (item.isAdmin ? '<span class="badge" style="margin-top:3px">管理员</span>' : '') +
           (item.ai && item.ai.secTest ? '<span class="badge" style="margin-top:3px;background:var(--danger-soft);color:var(--danger)">测试账号</span>' : '') +
+          (item.mainAccess && state.users.accessEnabled !== false && !item.isAdmin ? '<span class="badge" style="margin-top:3px">主站已授权</span>' : '') +
           (self ? '<span class="badge gray" style="margin-top:3px">当前登录</span>' : '') + '</td>' +
         '<td>' + fmt(item.createdAt) + '<div class="muted" style="font-size:11px">' + esc(ago(item.createdAt)) + '</div></td>' +
         '<td>' + siteHtml + '</td>' +
@@ -982,6 +1054,114 @@ td .em{font-weight:600}
       toast('已删除用户 ' + r.j.email + '（清理进度 ' + r.j.deletedProgress + ' 份、会话 ' + r.j.revokedSessions + ' 个）');
       closeDeleteModal();
       loadUsers(); loadOverview();
+    });
+  });
+
+  /* ---------- 主站访问白名单 ---------- */
+  var AC_EMAIL_RE = /^[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}$/;
+  function acNormList(arr) {
+    var seen = {}, out = [];
+    (arr || []).forEach(function (x) { x = String(x || '').trim().toLowerCase(); if (x && !seen[x]) { seen[x] = 1; out.push(x); } });
+    return out;
+  }
+  function renderAccessList() {
+    var w = state.access.working;
+    var list = $('acList'); list.innerHTML = '';
+    $('acCount').textContent = w.emails.length;
+    if (!w.emails.length) {
+      list.innerHTML = '<span class="ac-empty">还没有授权邮箱（管理员账号始终可以访问主站）</span>';
+    } else {
+      w.emails.forEach(function (em, idx) {
+        var chip = document.createElement('span');
+        chip.className = 'ac-chip';
+        chip.innerHTML = '<span>' + esc(em) + '</span>';
+        var del = document.createElement('button');
+        del.type = 'button'; del.title = '移除 ' + em; del.setAttribute('aria-label', '移除 ' + em); del.textContent = '✕';
+        del.addEventListener('click', function () {
+          state.access.working.emails.splice(idx, 1);
+          renderAccessList(); refreshAccessDirty();
+        });
+        chip.appendChild(del);
+        list.appendChild(chip);
+      });
+    }
+    $('acEnabledTxt').textContent = w.enabled ? '已开启' : '已关闭（公开）';
+    $('acBadge').textContent = w.enabled ? ('仅授权邮箱 · 名单 ' + w.emails.length + ' 个') : '公开访问';
+    $('acBadge').className = 'badge' + (w.enabled ? '' : ' gray');
+  }
+  function isAccessDirty() {
+    var saved = state.access.saved;
+    if (!saved) return false;
+    var w = state.access.working;
+    return w.enabled !== !!saved.enabled || JSON.stringify(acNormList(w.emails)) !== JSON.stringify(acNormList(saved.emails));
+  }
+  function refreshAccessDirty() {
+    var dirty = isAccessDirty();
+    $('btnUndoAc').disabled = !dirty;
+    $('btnSaveAc').disabled = !dirty;
+    $('acPill').textContent = dirty ? '有未保存修改' : '已同步';
+    $('acPill').className = 'pill' + (dirty ? ' dirty' : '');
+    var s = state.access.saved;
+    $('acStateTxt').textContent = dirty
+      ? '访问名单尚未生效，点右侧「保存访问名单」提交'
+      : (s && s.updatedAt ? '上次保存：' + fmt(s.updatedAt) : '尚未保存过，当前为默认（开启白名单、仅管理员可访问）');
+  }
+  function fillAccessForm(saved) {
+    state.access.working = { enabled: saved.enabled !== false, emails: acNormList(saved.emails || []) };
+    $('acEnabled').checked = state.access.working.enabled;
+    $('acMsg').textContent = '';
+    renderAccessList();
+    refreshAccessDirty();
+  }
+  function loadAccess() {
+    $('view-access').classList.add('loading');
+    api('access-get').then(function (r) {
+      $('view-access').classList.remove('loading');
+      if (!r.ok) { handleApiErr(r); return; }
+      state.access.saved = { enabled: r.j.enabled !== false, emails: acNormList(r.j.emails || []), updatedAt: r.j.updatedAt || null };
+      state.access.loaded = true;
+      fillAccessForm(state.access.saved);
+    });
+  }
+  function addAccessEmail() {
+    var inp = $('acEmailInput');
+    var raw = inp.value.trim().toLowerCase();
+    if (!raw) { $('acMsg').textContent = '请先输入邮箱'; return; }
+    if (raw.length > 254 || !AC_EMAIL_RE.test(raw)) { $('acMsg').textContent = '邮箱格式不对：' + raw.slice(0, 60); return; }
+    if (state.access.working.emails.indexOf(raw) !== -1) { $('acMsg').textContent = '这个邮箱已经在名单里了'; return; }
+    if (state.access.working.emails.length >= 200) { $('acMsg').textContent = '授权邮箱最多 200 个'; return; }
+    state.access.working.emails.push(raw);
+    inp.value = '';
+    $('acMsg').textContent = '';
+    renderAccessList(); refreshAccessDirty();
+  }
+  $('btnAcAdd').addEventListener('click', addAccessEmail);
+  $('acEmailInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); addAccessEmail(); }
+  });
+  $('acEnabled').addEventListener('change', function () {
+    state.access.working.enabled = this.checked;
+    renderAccessList(); refreshAccessDirty();
+  });
+  $('btnReloadAc').addEventListener('click', function () { loadAccess(); toast('已重新加载访问名单'); });
+  $('btnUndoAc').addEventListener('click', function () {
+    if (!state.access.saved) return;
+    fillAccessForm(state.access.saved);
+    toast('已撤销未保存的修改');
+  });
+  $('acForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!isAccessDirty()) return;
+    var w = state.access.working;
+    var btn = $('btnSaveAc'); btn.disabled = true; btn.textContent = '保存中…';
+    api('access-save', { enabled: w.enabled, emails: w.emails }, 'POST').then(function (r) {
+      btn.textContent = '保存访问名单';
+      if (!r.ok) { handleApiErr(r); btn.disabled = false; return; }
+      state.access.saved = { enabled: r.j.enabled !== false, emails: acNormList(r.j.emails || []), updatedAt: r.j.updatedAt || null };
+      fillAccessForm(state.access.saved);
+      toast(r.j.enabled ? ('访问名单已保存（' + r.j.emails.length + ' 个授权邮箱）') : '已关闭白名单，主站公开访问');
+      loadOverview();
+      if (state.users.list.length) loadUsers();
     });
   });
 

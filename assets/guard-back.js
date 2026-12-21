@@ -3,8 +3,9 @@
  *
  * 行为：
  *   - 点击任何指向 https://gahaga.eu.cc/ 的链接（含「← 返回 gahaga.eu.cc」）时不直接跳转，改为弹出管理员登录框；
- *   - 只有用管理员账号（默认 rogxigao@gmail.com，服务端 ADMIN_EMAILS 校验 /api/admin?action=whoami）登录成功后才放行跳转；
- *   - 未登录、取消、或使用其他账号登录：留在课程页并给出明确拦截提示；
+ *   - 只有用管理员账号（默认 rogxigao@gmail.com）或管理员在后台「主站访问」加入白名单的邮箱登录成功后，才放行跳转
+ *     （服务端 /api/auth?action=access 校验：管理员或主站白名单）；
+ *   - 未登录、取消、或使用未授权账号登录：留在课程页并给出明确拦截提示；
  *   - 只拦截指向 gahaga.eu.cc 的链接，课程页内其它链接、账号弹层、AI 等逻辑不受影响。
  */
 (function () {
@@ -15,6 +16,7 @@
   var TARGET_HOST = 'gahaga.eu.cc';
   var root = null, modal = null, form = null, emailInp = null, passInp = null, msgEl = null, submitBtn = null, descEl = null;
   var pendingTarget = 'https://gahaga.eu.cc/';
+  var DESC_DEFAULT = '<b>gahaga.eu.cc</b> 仅对授权邮箱开放：管理员账号 <b>rogxigao@gmail.com</b>，或管理员在后台加入「主站访问名单」的邮箱。请登录验证；未登录或未授权账号无法返回。';
   var busy = false;
 
   function isGuarded(a) {
@@ -75,13 +77,13 @@
     root.innerHTML =
       '<div class="gb-mask" id="gb-mask" hidden>' +
         '<div class="gb-card" role="dialog" aria-modal="true" aria-labelledby="gb-title">' +
-          '<div class="gb-top"><div class="gb-title" id="gb-title">返回主站需要管理员验证</div><button type="button" class="gb-x" id="gb-close" aria-label="关闭">✕</button></div>' +
-          '<p class="gb-desc" id="gb-desc"><b>gahaga.eu.cc</b> 仅限管理员访问返回。请使用管理员账号 <b>rogxigao@gmail.com</b> 登录；未登录或其他账号登录都无法返回。</p>' +
+          '<div class="gb-top"><div class="gb-title" id="gb-title">返回主站需要授权验证</div><button type="button" class="gb-x" id="gb-close" aria-label="关闭">✕</button></div>' +
+          '<p class="gb-desc" id="gb-desc">' + DESC_DEFAULT + '</p>' +
           '<form id="gb-form" autocomplete="on">' +
-            '<label class="gb-label" for="gb-email">管理员邮箱</label>' +
+            '<label class="gb-label" for="gb-email">授权邮箱</label>' +
             '<input class="gb-inp" id="gb-email" type="email" placeholder="rogxigao@gmail.com" autocomplete="username" inputmode="email" spellcheck="false" required>' +
             '<label class="gb-label" for="gb-pass">密码</label>' +
-            '<input class="gb-inp" id="gb-pass" type="password" placeholder="管理员账号密码" autocomplete="current-password" required>' +
+            '<input class="gb-inp" id="gb-pass" type="password" placeholder="账号密码" autocomplete="current-password" required>' +
             '<button type="submit" class="gb-btn pri" id="gb-submit">登录并验证</button>' +
           '</form>' +
           '<p class="gb-msg" id="gb-msg"></p>' +
@@ -117,7 +119,7 @@
     submitBtn.textContent = '登录并验证';
     passInp.value = '';
     setMsg('');
-    descEl.innerHTML = '<b>gahaga.eu.cc</b> 仅限管理员访问返回。请使用管理员账号 <b>rogxigao@gmail.com</b> 登录；未登录或其他账号登录都无法返回。';
+    descEl.innerHTML = DESC_DEFAULT;
     modal.hidden = false;
     setTimeout(function () { try { emailInp.focus(); } catch (e) {} }, 40);
   }
@@ -129,8 +131,8 @@
     if (passInp) passInp.value = '';
   }
 
-  function verifyAdmin() {
-    return fetch('/api/admin?action=whoami', { credentials: 'same-origin', cache: 'no-store' })
+  function checkAccess() {
+    return fetch('/api/auth?action=access', { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, j: j || {} }; }); })
       .catch(function () { return { ok: false, status: 0, j: { error: '网络不通' } }; });
   }
@@ -140,7 +142,7 @@
     if (busy) return;
     var email = emailInp.value.trim().toLowerCase();
     var pass = passInp.value;
-    if (!email) { setMsg('请填写管理员邮箱'); return; }
+    if (!email) { setMsg('请填写授权邮箱'); return; }
     if (!pass) { setMsg('请填写密码'); return; }
     busy = true;
     submitBtn.disabled = true;
@@ -161,8 +163,8 @@
         return;
       }
       var logged = (res.j.email || email).toLowerCase();
-      return verifyAdmin().then(function (chk) {
-        if (chk.ok && chk.j && chk.j.isAdmin === true) {
+      return checkAccess().then(function (chk) {
+        if (chk.ok && chk.j && chk.j.allowed === true) {
           setMsg('验证通过，正在前往 gahaga.eu.cc…', true);
           submitBtn.textContent = '验证通过，正在跳转…';
           setTimeout(function () { location.href = pendingTarget; }, 260);
@@ -170,7 +172,8 @@
         }
         busy = false; submitBtn.disabled = false; submitBtn.textContent = '登录并验证';
         passInp.value = '';
-        descEl.innerHTML = '<b style="color:#b23a2e">已拦截返回</b>：当前账号 <b>' + logged.replace(/[<>&"]/g, '') + '</b> 不是管理员账号，不能返回 gahaga.eu.cc。<br>请换用管理员账号 rogxigao@gmail.com 重新登录；课程内容仍可正常使用。';
+        var safe = logged.replace(/[<>&"]/g, '');
+        descEl.innerHTML = '<b style="color:#b23a2e">已拦截返回</b>：当前账号 <b>' + safe + '</b> 不在主站访问授权名单中，不能返回 gahaga.eu.cc。<br>请换用管理员账号 rogxigao@gmail.com，或管理员已在后台加入「主站访问」名单的邮箱重新登录；课程内容仍可正常使用。';
         setMsg('已阻止跳转，你仍停留在课程精读页面。');
       });
     }).catch(function () {

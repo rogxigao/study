@@ -13,7 +13,9 @@
  *   POST /api/admin?action=user-add    {email, password}
  *   POST /api/admin?action=user-update {email, newEmail?, newPassword?}
  *   POST /api/admin?action=user-delete {email}
- *   POST /api/admin?action=settings-save {settings:{siteName, allowRegister, aiEnabled, aiDailyLimit, aiExtraPrompt}}
+ *   POST /api/admin?action=settings-save {settings:{siteName, allowRegister, aiEnabled, aiDailyLimit, aiIntervalSec, aiExtraPrompt}}
+ *   GET  /api/admin?action=access-get / POST access-save {enabled, emails[]}   主站 gahaga.eu.cc 访问白名单（KV cfg:access）
+ *   GET/POST /api/admin?action=sectest-get|sectest-save|sectest-log|sectest-log-clear 安全测试
  *
  * KV（PROGRESS）键空间：
  *   u:<sha256(email)>          用户
@@ -189,6 +191,35 @@ async function readSecTest(env) {
   return normalizeSecTest(raw);
 }
 
+/* ---------- 主站访问白名单（cfg:access） ---------- */
+
+const ACCESS_MAX = 200;
+
+function parseAccessEmails(input) {
+  const raw = Array.isArray(input) ? input : String(input == null ? '' : input).split(/[\s,，;；\n]+/);
+  const seen = new Set();
+  const out = [];
+  for (let x of raw) {
+    x = String(x == null ? '' : x).trim().toLowerCase();
+    if (!x) continue;
+    if (x.length > 254 || !EMAIL_RE.test(x)) return { ok: false, error: '邮箱格式不对：' + x.slice(0, 60) };
+    if (!seen.has(x)) { seen.add(x); out.push(x); }
+  }
+  if (out.length > ACCESS_MAX) return { ok: false, error: `授权邮箱最多 ${ACCESS_MAX} 个` };
+  return { ok: true, emails: out };
+}
+
+async function readAccess(env) {
+  let raw = null;
+  try { raw = await env.PROGRESS.get('cfg:access', 'json'); } catch {}
+  const sc = parseAccessEmails(raw && raw.emails ? raw.emails : []);
+  return {
+    enabled: !(raw && raw.enabled === false),
+    emails: sc.ok ? sc.emails : [],
+    updatedAt: raw && raw.updatedAt ? raw.updatedAt : null,
+  };
+}
+
 /* 请求参数 → 单账号覆盖值：undefined = 不改；'' / null = 清除覆盖（跟随站点默认）；数字 = 设定值（0 表示不限制） */
 function parseOverride(v, max) {
   if (v === undefined) return { ok: true, keep: true, value: null };
@@ -276,6 +307,7 @@ async function actionOverview(env) {
   const day = 24 * 3600 * 1000;
   const cfg = await readSettings(env);
   const sec = await readSecTest(env);
+  const acc = await readAccess(env);
   const recent = all.users.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 6)
     .map((u) => ({ email: u.email, createdAt: u.createdAt, sites: u.sites, sessions: u.sessions }));
   const recentLogins7 = all.users.filter((u) => u.sessions > 0).length;
@@ -300,6 +332,7 @@ async function actionOverview(env) {
       aiIntervalSec: Number(cfg.aiIntervalSec) || 0,
     },
     sectest: { enabled: sec.enabled, applyToAll: sec.applyToAll, hasPrompt: !!sec.prompt, scopeCount: sec.scope.length },
+    access: { enabled: acc.enabled, count: acc.emails.length },
     recent,
   });
 }
@@ -323,6 +356,7 @@ async function actionUsers(env, url) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const safePage = Math.min(page, pages);
   const cfg = await readSettings(env);
+  const acc = await readAccess(env);
   const gDaily = Math.max(0, Math.min(1000, Math.round(Number(cfg.aiDailyLimit) || 0)));
   const gInterval = Math.max(0, Math.min(86400, Math.round(Number(cfg.aiIntervalSec) || 0)));
   const slice = list.slice((safePage - 1) * pageSize, safePage * pageSize).map((u) => ({
@@ -336,10 +370,12 @@ async function actionUsers(env, url) {
       dailyLimit: u.ai.dailyLimit !== null ? u.ai.dailyLimit : gDaily,
       intervalSec: u.ai.intervalSec !== null ? u.ai.intervalSec : gInterval,
     },
+    mainAccess: isAdmin(env, u.email) || !acc.enabled || acc.emails.includes(u.email.toLowerCase()),
   }));
   return json({
     ok: true, total, page: safePage, pages, pageSize, filter, q, users: slice,
     global: { aiDailyLimit: gDaily, aiIntervalSec: gInterval },
+    accessEnabled: acc.enabled,
   });
 }
 
@@ -427,6 +463,12 @@ async function actionUserUpdate(env, body, sess) {
     else await env.PROGRESS.delete(`ai:${newEh}`);
     await env.PROGRESS.delete(`ai:${oldEh}`);
     await env.PROGRESS.delete(`ai:last:${oldEh}`);
+    // 主站访问白名单里若有旧邮箱，同步改成新邮箱
+    const accNow = await readAccess(env);
+    if (accNow.emails.includes(email)) {
+      const mapped = accNow.emails.map((e) => (e === email ? newEmail : e));
+      await env.PROGRESS.put('cfg:access', JSON.stringify({ enabled: accNow.enabled, emails: mapped, updatedAt: Date.now() }));
+    }
     if (newPassword) {
       // 改邮箱又改密码：强制所有旧会话下线
       for (const r of mine) await env.PROGRESS.delete(r.key);
@@ -561,6 +603,22 @@ async function actionSecTestLogClear(env) {
   return json({ ok: true, cleared: rows.length });
 }
 
+/* ---------- 主站访问白名单动作 ---------- */
+
+async function actionAccessGet(env) {
+  const a = await readAccess(env);
+  return json({ ok: true, enabled: a.enabled, emails: a.emails, updatedAt: a.updatedAt, defaults: { enabled: true, emails: [] } });
+}
+
+async function actionAccessSave(env, body) {
+  const enabled = body.enabled !== false;
+  const sc = parseAccessEmails(body.emails !== undefined ? body.emails : '');
+  if (!sc.ok) return json({ error: sc.error }, 400);
+  const next = { enabled, emails: sc.emails, updatedAt: Date.now() };
+  await env.PROGRESS.put('cfg:access', JSON.stringify(next));
+  return json({ ok: true, ...next });
+}
+
 /* ---------- 入口 ---------- */
 
 async function handle(context) {
@@ -583,6 +641,7 @@ async function handle(context) {
       case 'settings': return actionSettingsGet(env);
       case 'sectest-get': return actionSecTestGet(env);
       case 'sectest-log': return actionSecTestLog(env);
+      case 'access-get': return actionAccessGet(env);
       default: return json({ error: 'action 不支持' }, 400);
     }
   }
@@ -605,6 +664,7 @@ async function handle(context) {
     case 'settings-save': return actionSettingsSave(env, body);
     case 'sectest-save': return actionSecTestSave(env, body);
     case 'sectest-log-clear': return actionSecTestLogClear(env);
+    case 'access-save': return actionAccessSave(env, body);
     default: return json({ error: 'action 不支持' }, 400);
   }
 }
