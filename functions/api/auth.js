@@ -143,6 +143,12 @@ async function actionRegister(env, req, body) {
   const pwErr = checkPassword(body.password);
   if (pwErr) return json({ error: pwErr }, 400);
 
+  // 站点设置（管理后台可关闭注册）：cfg:site
+  try {
+    const cfg = (await env.PROGRESS.get('cfg:site', 'json')) || {};
+    if (cfg.allowRegister === false) return json({ error: '站点暂未开放注册' }, 403);
+  } catch {}
+
   const ip = req.headers.get('cf-connecting-ip') || 'local';
   const hour = Math.floor(Date.now() / 3600000);
   const ipCount = await incr(env, `rl:reg:ip:${ip}:${hour}`, 3600);

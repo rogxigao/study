@@ -38,6 +38,19 @@ export async function onRequest(context) {
   const sess = await getSession(env, request);
   if (!sess) return json({ error: '请先登录后再使用 AI 功能', needLogin: true }, 401);
 
+  // 站点设置（管理后台）：AI 开关 / 每日每用户限额 / 站点名 / 附加提示词
+  let cfg = {};
+  try { cfg = (await env.PROGRESS.get('cfg:site', 'json')) || {}; } catch {}
+  if (cfg.aiEnabled === false) return json({ error: 'AI 小助手暂时关闭，请稍后再试' }, 503);
+  if (Number(cfg.aiDailyLimit) > 0) {
+    const limit = Math.min(1000, Math.round(Number(cfg.aiDailyLimit)));
+    const day = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+    const key = `rl:ai:${sess.eh}:${day}`;
+    const used = Number((await env.PROGRESS.get(key)) || 0);
+    if (used >= limit) return json({ error: `今天 AI 提问次数已达上限（${limit} 次），明天再来吧` }, 429);
+    await env.PROGRESS.put(key, String(used + 1), { expirationTtl: 90000 });
+  }
+
   if (!env || !env.AI_API_KEY || !env.AI_BASE_URL || !env.AI_MODEL) {
     return json({
       error: 'AI 小助手还没有配置：需要在 Cloudflare Pages 的环境变量里设置 AI_API_KEY、AI_BASE_URL、AI_MODEL',
@@ -97,10 +110,13 @@ export async function onRequest(context) {
   const pageUrl = String(page.url || '').slice(0, 300);
   const pageText = String(page.text || '').slice(0, MAX_PAGE_CHARS);
 
+  const siteName = String(cfg.siteName || 'gahaga 学习站点').slice(0, 50);
+  const extraPrompt = String(cfg.aiExtraPrompt || '').trim().slice(0, 500);
   const system = [
-    '你是 gahaga 个人学习站点的全站 AI 小助手，负责解答用户对当前页面内容的疑问。',
+    `你是「${siteName}」的 AI 小助手，负责解答用户对当前页面内容的疑问。`,
     '要求：回答准确、简洁、讲人话；先直接给结论，再解释原因。可使用 Markdown；数学公式用纯文本或 $...$ 写；代码放进代码块并标明语言。',
     '只根据页面内容和可靠知识回答，页面里没有的信息不要编造；如果用户问的和页面无关，也可以正常回答。',
+    extraPrompt ? `站点管理员补充要求：${extraPrompt}` : '',
     pageTitle ? `当前页面标题：${pageTitle}` : '',
     pageUrl ? `当前页面地址：${pageUrl}` : '',
     pageText ? `当前页面正文（可能因长度被截断）：\n"""\n${pageText}\n"""` : '当前页面没有可提取的正文。',
@@ -185,7 +201,7 @@ async function getSession(env, req) {
   const th = await sha256hex(token);
   const s = await env.PROGRESS.get(`s:${th}`, 'json');
   if (!s || !s.email || s.exp < Date.now()) return null;
-  return { email: s.email };
+  return { email: s.email, eh: await sha256hex(s.email) };
 }
 
 function json(obj, status = 200) {
