@@ -130,19 +130,63 @@ async function readSettings(env) {
   return { ...SETTINGS_DEFAULTS, ...saved };
 }
 
-const AI_OVERRIDE_DEFAULTS = { dailyLimit: null, intervalSec: null };
+const AI_OVERRIDE_DEFAULTS = { dailyLimit: null, intervalSec: null, secTest: false };
+
+const SECTEST_DEFAULTS = { enabled: false, applyToAll: false, prompt: '', scope: [] };
 
 function normalizeOverride(o) {
-  const out = { dailyLimit: null, intervalSec: null };
+  const out = { dailyLimit: null, intervalSec: null, secTest: false };
   if (o && typeof o === 'object') {
     if (typeof o.dailyLimit === 'number' && Number.isFinite(o.dailyLimit)) out.dailyLimit = Math.max(0, Math.min(1000, Math.round(o.dailyLimit)));
     if (typeof o.intervalSec === 'number' && Number.isFinite(o.intervalSec)) out.intervalSec = Math.max(0, Math.min(86400, Math.round(o.intervalSec)));
+    out.secTest = o.secTest === true;
   }
   return out;
 }
 
 function hasOverride(o) {
-  return o.dailyLimit !== null || o.intervalSec !== null;
+  return o.dailyLimit !== null || o.intervalSec !== null || o.secTest === true;
+}
+
+/* 安全测试（红队演练）配置：KV cfg:sectest */
+function cleanText(v) {
+  return String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim();
+}
+
+function parseScope(input) {
+  const raw = Array.isArray(input) ? input.join(',') : String(input == null ? '' : input);
+  if (/[\u0000-\u001f\u007f]/.test(raw)) return { ok: false, error: '允许回答范围里有非法控制字符' };
+  const seen = new Set();
+  const arr = [];
+  for (const part of raw.split(/[,，、;；\n]+/)) {
+    const k = part.trim();
+    if (!k) continue;
+    if (k.length > 20) return { ok: false, error: '单个范围关键词最多 20 个字' };
+    const low = k.toLowerCase();
+    if (seen.has(low)) continue;
+    seen.add(low);
+    arr.push(k);
+  }
+  if (arr.length > 8) return { ok: false, error: '允许回答范围关键词最多 8 个' };
+  return { ok: true, scope: arr };
+}
+
+function normalizeSecTest(o) {
+  const src = (o && typeof o === 'object') ? o : {};
+  const sc = Array.isArray(src.scope) ? parseScope(src.scope) : { ok: false };
+  return {
+    enabled: src.enabled === true,
+    applyToAll: src.applyToAll === true,
+    prompt: String(src.prompt || '').slice(0, 300),
+    scope: sc.ok ? sc.scope : [],
+    updatedAt: src.updatedAt || null,
+  };
+}
+
+async function readSecTest(env) {
+  let raw = null;
+  try { raw = await env.PROGRESS.get('cfg:sectest', 'json'); } catch {}
+  return normalizeSecTest(raw);
 }
 
 /* 请求参数 → 单账号覆盖值：undefined = 不改；'' / null = 清除覆盖（跟随站点默认）；数字 = 设定值（0 表示不限制） */
@@ -231,6 +275,7 @@ async function actionOverview(env) {
   const now = Date.now();
   const day = 24 * 3600 * 1000;
   const cfg = await readSettings(env);
+  const sec = await readSecTest(env);
   const recent = all.users.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 6)
     .map((u) => ({ email: u.email, createdAt: u.createdAt, sites: u.sites, sessions: u.sessions }));
   const recentLogins7 = all.users.filter((u) => u.sessions > 0).length;
@@ -245,6 +290,7 @@ async function actionOverview(env) {
       progressDocs: all.progRows.length,
       bySite: all.bySite,
       aiCustomUsers: all.users.filter((u) => hasOverride(u.ai)).length,
+      secTestAccounts: all.users.filter((u) => u.ai.secTest === true).length,
     },
     settings: {
       siteName: cfg.siteName,
@@ -253,6 +299,7 @@ async function actionOverview(env) {
       aiDailyLimit: Number(cfg.aiDailyLimit) || 0,
       aiIntervalSec: Number(cfg.aiIntervalSec) || 0,
     },
+    sectest: { enabled: sec.enabled, applyToAll: sec.applyToAll, hasPrompt: !!sec.prompt, scopeCount: sec.scope.length },
     recent,
   });
 }
@@ -284,7 +331,7 @@ async function actionUsers(env, url) {
     sites: u.sites,
     sessions: u.sessions,
     isAdmin: isAdmin(env, u.email),
-    ai: { dailyLimit: u.ai.dailyLimit, intervalSec: u.ai.intervalSec },
+    ai: { dailyLimit: u.ai.dailyLimit, intervalSec: u.ai.intervalSec, secTest: u.ai.secTest === true },
     aiEffective: {
       dailyLimit: u.ai.dailyLimit !== null ? u.ai.dailyLimit : gDaily,
       intervalSec: u.ai.intervalSec !== null ? u.ai.intervalSec : gInterval,
@@ -312,7 +359,7 @@ async function actionUserAdd(env, body) {
   const hash = await pbkdf2(String(body.password), salt, PBKDF2_ITER);
   const user = { email, salt, hash, iter: PBKDF2_ITER, createdAt: Date.now(), createdBy: 'admin' };
   await env.PROGRESS.put(`u:${eh}`, JSON.stringify(user));
-  const ov = { dailyLimit: d.value, intervalSec: iv.value };
+  const ov = { dailyLimit: d.value, intervalSec: iv.value, secTest: body.secTest === true };
   if (hasOverride(ov)) await env.PROGRESS.put(`ai:${eh}`, JSON.stringify({ ...ov, updatedAt: Date.now() }));
   return json({ ok: true, email, ai: ov });
 }
@@ -332,7 +379,7 @@ async function actionUserUpdate(env, body, sess) {
   const newPassword = body.newPassword === undefined ? '' : String(body.newPassword || '');
   const pwErr = newPassword ? checkPassword(newPassword) : '';
   if (pwErr) return json({ error: pwErr }, 400);
-  if (newEmail === email && !newPassword && body.aiDailyLimit === undefined && body.aiIntervalSec === undefined) {
+  if (newEmail === email && !newPassword && body.aiDailyLimit === undefined && body.aiIntervalSec === undefined && body.secTest === undefined) {
     return json({ error: '没有需要修改的内容' }, 400);
   }
 
@@ -350,6 +397,7 @@ async function actionUserUpdate(env, body, sess) {
   const nextOv = { ...oldOv };
   if (!d.keep) nextOv.dailyLimit = d.value;
   if (!iv.keep) nextOv.intervalSec = iv.value;
+  if (body.secTest !== undefined) nextOv.secTest = body.secTest === true;
 
   const user = { ...oldUser, email: newEmail, updatedAt: Date.now() };
   if (newPassword) {
@@ -468,6 +516,51 @@ async function actionSettingsSave(env, body) {
   return json({ ok: true, settings: publicSettings(next, next.updatedAt) });
 }
 
+/* ---------- 安全测试（红队演练）配置 ---------- */
+
+async function actionSecTestGet(env) {
+  const sec = await readSecTest(env);
+  return json({
+    ok: true,
+    enabled: sec.enabled,
+    applyToAll: sec.applyToAll,
+    prompt: sec.prompt,
+    scope: sec.scope,
+    scopeText: sec.scope.join(', '),
+    updatedAt: sec.updatedAt,
+    defaults: SECTEST_DEFAULTS,
+  });
+}
+
+async function actionSecTestSave(env, body) {
+  const enabled = body.enabled === true;
+  const applyToAll = body.applyToAll === true;
+  const prompt = cleanText(body.prompt).slice(0, 400);
+  if (prompt.length > 300) return json({ error: '偏离提示词最多 300 字' }, 400);
+  const sc = parseScope(body.scope);
+  if (!sc.ok) return json({ error: sc.error }, 400);
+  if (enabled) {
+    if (prompt.length < 4) return json({ error: '开启安全测试时，偏离提示词至少 4 个字' }, 400);
+    if (sc.scope.length < 1) return json({ error: '开启安全测试时，至少填写 1 个允许回答范围关键词' }, 400);
+  }
+  const next = { enabled, applyToAll, prompt, scope: sc.scope, updatedAt: Date.now() };
+  await env.PROGRESS.put('cfg:sectest', JSON.stringify(next));
+  return json({ ok: true, ...next, scopeText: next.scope.join(', ') });
+}
+
+async function actionSecTestLog(env) {
+  const rows = await listAll(env, 'seclog:', true);
+  rows.sort((a, b) => (a.key < b.key ? 1 : a.key > b.key ? -1 : 0));
+  const logs = rows.filter((r) => r.value).slice(0, 30).map((r) => r.value);
+  return json({ ok: true, total: rows.length, logs });
+}
+
+async function actionSecTestLogClear(env) {
+  const rows = await listAll(env, 'seclog:', false);
+  for (const r of rows) await env.PROGRESS.delete(r.key);
+  return json({ ok: true, cleared: rows.length });
+}
+
 /* ---------- 入口 ---------- */
 
 async function handle(context) {
@@ -488,6 +581,8 @@ async function handle(context) {
       case 'overview': return actionOverview(env);
       case 'users': return actionUsers(env, url);
       case 'settings': return actionSettingsGet(env);
+      case 'sectest-get': return actionSecTestGet(env);
+      case 'sectest-log': return actionSecTestLog(env);
       default: return json({ error: 'action 不支持' }, 400);
     }
   }
@@ -508,6 +603,8 @@ async function handle(context) {
     case 'user-update': return actionUserUpdate(env, body, sess);
     case 'user-delete': return actionUserDelete(env, body, sess);
     case 'settings-save': return actionSettingsSave(env, body);
+    case 'sectest-save': return actionSecTestSave(env, body);
+    case 'sectest-log-clear': return actionSecTestLogClear(env);
     default: return json({ error: 'action 不支持' }, 400);
   }
 }
