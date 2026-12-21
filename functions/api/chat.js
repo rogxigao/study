@@ -38,16 +38,36 @@ export async function onRequest(context) {
   const sess = await getSession(env, request);
   if (!sess) return json({ error: '请先登录后再使用 AI 功能', needLogin: true }, 401);
 
-  // 站点设置（管理后台）：AI 开关 / 每日每用户限额 / 站点名 / 附加提示词
+  // 站点设置（管理后台）：AI 开关 / 全局限额 / 站点名 / 附加提示词
   let cfg = {};
   try { cfg = (await env.PROGRESS.get('cfg:site', 'json')) || {}; } catch {}
   if (cfg.aiEnabled === false) return json({ error: 'AI 小助手暂时关闭，请稍后再试' }, 503);
-  if (Number(cfg.aiDailyLimit) > 0) {
-    const limit = Math.min(1000, Math.round(Number(cfg.aiDailyLimit)));
+
+  // 单账号 AI 覆盖设置（管理后台给每个账号单独设置的次数上限 / 最小调用间隔；未设置则跟随站点默认）
+  let ov = {};
+  try { ov = (await env.PROGRESS.get(`ai:${sess.eh}`, 'json')) || {}; } catch {}
+  const pick = (v, d) => (v === null || v === undefined || !Number.isFinite(Number(v))) ? d : Math.round(Number(v));
+  const dailyLimit = Math.max(0, Math.min(1000, pick(ov.dailyLimit, Math.max(0, Math.min(1000, Math.round(Number(cfg.aiDailyLimit) || 0))))));
+  const intervalSec = Math.max(0, Math.min(86400, pick(ov.intervalSec, Math.max(0, Math.min(86400, Math.round(Number(cfg.aiIntervalSec) || 0))))));
+
+  // 最小调用间隔（秒）：距上次调用不足间隔则 429，并告知还需等几秒
+  if (intervalSec > 0) {
+    const lastKey = `ai:last:${sess.eh}`;
+    const now = Date.now();
+    const last = Number((await env.PROGRESS.get(lastKey)) || 0);
+    if (last && now - last < intervalSec * 1000) {
+      const wait = Math.max(1, Math.ceil((intervalSec * 1000 - (now - last)) / 1000));
+      return json({ error: `AI 调用太频繁，请 ${wait} 秒后再试`, retryAfter: wait }, 429);
+    }
+    await env.PROGRESS.put(lastKey, String(now), { expirationTtl: 3600 });
+  }
+
+  // 每日次数上限（按北京时间自然日计；0 = 不限制）
+  if (dailyLimit > 0) {
     const day = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
     const key = `rl:ai:${sess.eh}:${day}`;
     const used = Number((await env.PROGRESS.get(key)) || 0);
-    if (used >= limit) return json({ error: `今天 AI 提问次数已达上限（${limit} 次），明天再来吧` }, 429);
+    if (used >= dailyLimit) return json({ error: `今天 AI 提问次数已达上限（${dailyLimit} 次），明天再来吧` }, 429);
     await env.PROGRESS.put(key, String(used + 1), { expirationTtl: 90000 });
   }
 

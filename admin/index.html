@@ -353,6 +353,7 @@ td .em{font-weight:600}
                 <th>注册时间</th>
                 <th>同步站点</th>
                 <th>活跃会话</th>
+                <th>AI 限制</th>
                 <th style="text-align:right">操作</th>
               </tr>
             </thead>
@@ -411,6 +412,15 @@ td .em{font-weight:600}
           </div>
 
           <div class="setting-row">
+            <div class="t">AI 最小调用间隔（全局默认，秒）</div>
+            <div class="d">每位用户两次 AI 请求之间至少间隔的秒数，0 表示不限制；按账号可在「用户管理 → 编辑」里单独覆盖。</div>
+            <div class="ctrl">
+              <input class="input" id="setAiIntervalSec" type="number" min="0" max="86400" step="1" inputmode="numeric" placeholder="0 = 不限制" style="max-width:180px">
+              <div class="hint">范围 0–86400 秒，填 0 关闭限制。</div>
+            </div>
+          </div>
+
+          <div class="setting-row">
             <div class="t">AI 附加提示词</div>
             <div class="d">追加到 AI 系统提示词里的管理员补充要求（最多 500 字），例如回答风格、禁止事项、学科范围等。</div>
             <div class="ctrl"><textarea class="input" id="setAiExtraPrompt" maxlength="500" placeholder="例如：回答时优先用中文，涉及公式请写清推导步骤；拒绝回答与学习无关的请求。"></textarea></div>
@@ -448,6 +458,15 @@ td .em{font-weight:600}
         <label for="umPass" id="umPassLabel">密码</label>
         <input class="input" id="umPass" type="password" placeholder="至少 8 位" autocomplete="new-password">
       </div>
+      <div class="field">
+        <label for="umDaily">每日 AI 次数上限（选填）</label>
+        <input class="input" id="umDaily" type="number" min="0" max="1000" step="1" inputmode="numeric" placeholder="留空 = 跟随站点默认">
+      </div>
+      <div class="field">
+        <label for="umInterval">AI 调用最小间隔 · 秒（选填）</label>
+        <input class="input" id="umInterval" type="number" min="0" max="86400" step="1" inputmode="numeric" placeholder="留空 = 跟随站点默认">
+      </div>
+      <p class="hint" id="umAiHint"></p>
       <p class="hint" id="umHint"></p>
       <p class="msg" id="umMsg"></p>
       <div class="modal-foot">
@@ -659,6 +678,8 @@ td .em{font-weight:600}
     addChip('注册', cfg.allowRegister ? '开放' : '已关闭', !!cfg.allowRegister);
     addChip('AI 小助手', cfg.aiEnabled ? '开启' : '已关闭', !!cfg.aiEnabled);
     addChip('AI 每日上限', Number(cfg.aiDailyLimit) > 0 ? (cfg.aiDailyLimit + ' 次/人') : '不限制', true);
+    addChip('AI 最小间隔', Number(cfg.aiIntervalSec) > 0 ? (cfg.aiIntervalSec + ' 秒') : '不限制', true);
+    if (typeof s.aiCustomUsers === 'number' && s.aiCustomUsers > 0) addChip('单账号自定义 AI 限制', s.aiCustomUsers + ' 个账号', true);
 
     var recent = $('recentList'); recent.innerHTML = '';
     if (!o.recent || !o.recent.length) {
@@ -715,6 +736,7 @@ td .em{font-weight:600}
       u.list = r.j.users || [];
       u.total = r.j.total || 0;
       u.pages = r.j.pages || 1;
+      u.global = r.j.global || { aiDailyLimit: 0, aiIntervalSec: 0 };
       renderUsers();
     });
   }
@@ -728,6 +750,16 @@ td .em{font-weight:600}
       var siteHtml = (item.sites && item.sites.length)
         ? item.sites.map(function (s) { return '<span class="site-tag">' + esc(s) + '</span>'; }).join('')
         : '<span class="muted">—</span>';
+      var ai = item.ai || { dailyLimit: null, intervalSec: null };
+      var eff = item.aiEffective || { dailyLimit: 0, intervalSec: 0 };
+      var dOv = ai.dailyLimit !== null && ai.dailyLimit !== undefined;
+      var iOv = ai.intervalSec !== null && ai.intervalSec !== undefined;
+      var dVal = dOv ? ai.dailyLimit : eff.dailyLimit;
+      var iVal = iOv ? ai.intervalSec : eff.intervalSec;
+      var dTxt = dVal > 0 ? (dVal + ' 次/日') : '不限';
+      var iTxt = iVal > 0 ? (iVal + ' 秒') : '不限';
+      var aiHtml = '<div><span class="badge' + (dOv ? '' : ' gray') + '" title="' + (dOv ? '该账号单独设置' : '跟随站点默认') + '">' + (dOv ? '自定义' : '默认') + ' · ' + dTxt + '</span></div>' +
+        '<div style="margin-top:4px"><span class="badge' + (iOv ? '' : ' gray') + '" title="' + (iOv ? '该账号单独设置' : '跟随站点默认') + '">' + (iOv ? '自定义' : '默认') + ' · 间隔 ' + iTxt + '</span></div>';
       tr.innerHTML =
         '<td><div class="em">' + esc(item.email) + '</div>' +
           (item.isAdmin ? '<span class="badge" style="margin-top:3px">管理员</span>' : '') +
@@ -735,6 +767,7 @@ td .em{font-weight:600}
         '<td>' + fmt(item.createdAt) + '<div class="muted" style="font-size:11px">' + esc(ago(item.createdAt)) + '</div></td>' +
         '<td>' + siteHtml + '</td>' +
         '<td>' + (item.sessions > 0 ? '<span class="badge">' + item.sessions + ' 个</span>' : '<span class="muted">0</span>') + '</td>' +
+        '<td>' + aiHtml + '</td>' +
         '<td><div class="row-actions">' +
           '<button type="button" class="btn sm" data-act="edit">编辑</button>' +
           '<button type="button" class="btn sm danger" data-act="delete"' + (self ? ' disabled title="不能删除当前登录的管理员账号"' : '') + '>删除</button>' +
@@ -751,7 +784,14 @@ td .em{font-weight:600}
 
   function openUserModal(user) {
     state.editing = user ? user.email : null;
+    state.editingUser = user || null;
     var editing = !!user;
+    var ai = (user && user.ai) || { dailyLimit: null, intervalSec: null };
+    $('umDaily').value = (ai.dailyLimit !== null && ai.dailyLimit !== undefined) ? ai.dailyLimit : '';
+    $('umInterval').value = (ai.intervalSec !== null && ai.intervalSec !== undefined) ? ai.intervalSec : '';
+    var g = (state.overview && state.overview.settings) || { aiDailyLimit: 0, aiIntervalSec: 0 };
+    $('umAiHint').textContent = 'AI 限制留空 = 跟随站点默认（当前默认：每日 ' + (g.aiDailyLimit > 0 ? g.aiDailyLimit + ' 次' : '不限') +
+      '，最小间隔 ' + (g.aiIntervalSec > 0 ? g.aiIntervalSec + ' 秒' : '不限') + '）；填 0 表示对该账号不限制该项。';
     $('umTitle').textContent = editing ? '编辑用户' : '新增用户';
     $('umSub').textContent = editing
       ? '可修改邮箱或重置密码；留空的项保持不变。'
@@ -782,16 +822,27 @@ td .em{font-weight:600}
     if (!email) { $('umMsg').textContent = '请填写邮箱'; return; }
     if (!editing && !pass) { $('umMsg').textContent = '请填写密码'; return; }
     if (pass && pass.length < 8) { $('umMsg').textContent = '密码至少 8 位'; return; }
+    var dRaw = $('umDaily').value.trim();
+    var iRaw = $('umInterval').value.trim();
+    var aiD = dRaw === '' ? null : Number(dRaw);
+    var aiI = iRaw === '' ? null : Number(iRaw);
+    if (aiD !== null && (!isFinite(aiD) || aiD < 0 || aiD > 1000 || Math.floor(aiD) !== aiD)) { $('umMsg').textContent = '每日 AI 次数需为 0–1000 的整数（留空跟随默认）'; return; }
+    if (aiI !== null && (!isFinite(aiI) || aiI < 0 || aiI > 86400 || Math.floor(aiI) !== aiI)) { $('umMsg').textContent = 'AI 调用间隔需为 0–86400 的整数秒（留空跟随默认）'; return; }
     var btn = $('umSubmit'); btn.disabled = true; $('umMsg').textContent = '';
     var p;
     if (editing) {
-      var payload = { email: state.editing };
-      if (email !== state.editing) payload.newEmail = email;
-      if (pass) payload.newPassword = pass;
-      if (!payload.newEmail && !payload.newPassword) { btn.disabled = false; $('umMsg').textContent = '没有任何改动'; return; }
+      var orig = state.editingUser || {};
+      var oai = orig.ai || { dailyLimit: null, intervalSec: null };
+      var payload = { email: state.editing, aiDailyLimit: aiD, aiIntervalSec: aiI };
+      var changed = false;
+      if (email !== state.editing) { payload.newEmail = email; changed = true; }
+      if (pass) { payload.newPassword = pass; changed = true; }
+      if (aiD !== (oai.dailyLimit === undefined ? null : oai.dailyLimit)) changed = true;
+      if (aiI !== (oai.intervalSec === undefined ? null : oai.intervalSec)) changed = true;
+      if (!changed) { btn.disabled = false; $('umMsg').textContent = '没有任何改动'; return; }
       p = api('user-update', payload, 'POST');
     } else {
-      p = api('user-add', { email: email, password: pass }, 'POST');
+      p = api('user-add', { email: email, password: pass, aiDailyLimit: aiD, aiIntervalSec: aiI }, 'POST');
     }
     p.then(function (r) {
       btn.disabled = false;
@@ -839,6 +890,7 @@ td .em{font-weight:600}
     $('setAllowRegister').checked = !!s.allowRegister;
     $('setAiEnabled').checked = !!s.aiEnabled;
     $('setAiDailyLimit').value = Number(s.aiDailyLimit) || 0;
+    $('setAiIntervalSec').value = Number(s.aiIntervalSec) || 0;
     $('setAiExtraPrompt').value = s.aiExtraPrompt || '';
     syncSwitchText();
     refreshDirty();
@@ -850,11 +902,14 @@ td .em{font-weight:600}
   function collectSettings() {
     var n = parseInt($('setAiDailyLimit').value, 10);
     if (!isFinite(n) || n < 0) n = 0;
+    var iv = parseInt($('setAiIntervalSec').value, 10);
+    if (!isFinite(iv) || iv < 0) iv = 0;
     return {
       siteName: $('setSiteName').value.trim(),
       allowRegister: $('setAllowRegister').checked,
       aiEnabled: $('setAiEnabled').checked,
       aiDailyLimit: Math.min(1000, Math.max(0, n)),
+      aiIntervalSec: Math.min(86400, Math.max(0, iv)),
       aiExtraPrompt: $('setAiExtraPrompt').value.trim()
     };
   }
@@ -865,6 +920,7 @@ td .em{font-weight:600}
       allowRegister: !!state.settings.saved.allowRegister,
       aiEnabled: !!state.settings.saved.aiEnabled,
       aiDailyLimit: Number(state.settings.saved.aiDailyLimit) || 0,
+      aiIntervalSec: Number(state.settings.saved.aiIntervalSec) || 0,
       aiExtraPrompt: state.settings.saved.aiExtraPrompt || ''
     });
   }
@@ -879,7 +935,7 @@ td .em{font-weight:600}
       ? '修改尚未生效，点右侧「保存设置」提交'
       : (saved && saved.updatedAt ? '上次保存：' + fmt(saved.updatedAt) : '尚未保存过，当前为默认设置');
   }
-  ['setSiteName', 'setAllowRegister', 'setAiEnabled', 'setAiDailyLimit', 'setAiExtraPrompt'].forEach(function (id) {
+  ['setSiteName', 'setAllowRegister', 'setAiEnabled', 'setAiDailyLimit', 'setAiIntervalSec', 'setAiExtraPrompt'].forEach(function (id) {
     var node = $(id);
     node.addEventListener('input', function () { syncSwitchText(); refreshDirty(); });
     node.addEventListener('change', function () { syncSwitchText(); refreshDirty(); });
@@ -906,7 +962,7 @@ td .em{font-weight:600}
     toast('已撤销未保存的修改');
   });
   $('btnDefaultsSettings').addEventListener('click', function () {
-    var d = state.settings.defaults || { siteName: 'gahaga 学习站点', allowRegister: true, aiEnabled: true, aiDailyLimit: 0, aiExtraPrompt: '' };
+    var d = state.settings.defaults || { siteName: 'gahaga 学习站点', allowRegister: true, aiEnabled: true, aiDailyLimit: 0, aiIntervalSec: 0, aiExtraPrompt: '' };
     fillSettingsForm(d);
     toast('已填入默认值（点击「保存设置」后生效）');
   });

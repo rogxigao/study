@@ -31,6 +31,7 @@ const SETTINGS_DEFAULTS = {
   allowRegister: true,
   aiEnabled: true,
   aiDailyLimit: 0,
+  aiIntervalSec: 0,
   aiExtraPrompt: '',
 };
 
@@ -129,12 +130,37 @@ async function readSettings(env) {
   return { ...SETTINGS_DEFAULTS, ...saved };
 }
 
+const AI_OVERRIDE_DEFAULTS = { dailyLimit: null, intervalSec: null };
+
+function normalizeOverride(o) {
+  const out = { dailyLimit: null, intervalSec: null };
+  if (o && typeof o === 'object') {
+    if (typeof o.dailyLimit === 'number' && Number.isFinite(o.dailyLimit)) out.dailyLimit = Math.max(0, Math.min(1000, Math.round(o.dailyLimit)));
+    if (typeof o.intervalSec === 'number' && Number.isFinite(o.intervalSec)) out.intervalSec = Math.max(0, Math.min(86400, Math.round(o.intervalSec)));
+  }
+  return out;
+}
+
+function hasOverride(o) {
+  return o.dailyLimit !== null || o.intervalSec !== null;
+}
+
+/* 请求参数 → 单账号覆盖值：undefined = 不改；'' / null = 清除覆盖（跟随站点默认）；数字 = 设定值（0 表示不限制） */
+function parseOverride(v, max) {
+  if (v === undefined) return { ok: true, keep: true, value: null };
+  if (v === null || v === '') return { ok: true, keep: false, value: null };
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < 0 || n > max) return { ok: false };
+  return { ok: true, keep: false, value: Math.round(n) };
+}
+
 function publicSettings(s, updatedAt) {
   return {
     siteName: s.siteName,
     allowRegister: s.allowRegister !== false,
     aiEnabled: s.aiEnabled !== false,
     aiDailyLimit: Number.isFinite(Number(s.aiDailyLimit)) ? Math.max(0, Math.min(1000, Math.round(Number(s.aiDailyLimit)))) : 0,
+    aiIntervalSec: Number.isFinite(Number(s.aiIntervalSec)) ? Math.max(0, Math.min(86400, Math.round(Number(s.aiIntervalSec)))) : 0,
     aiExtraPrompt: String(s.aiExtraPrompt || ''),
     updatedAt: updatedAt || null,
   };
@@ -142,12 +168,18 @@ function publicSettings(s, updatedAt) {
 
 /* 汇总：用户 / 会话 / 进度 */
 async function loadAll(env) {
-  const [userRows, sessRows, progRows] = await Promise.all([
+  const [userRows, sessRows, progRows, aiRows] = await Promise.all([
     listAll(env, 'u:', true),
     listAll(env, 's:', true),
     listAll(env, 'p:', false),
+    listAll(env, 'ai:', true),
   ]);
   const now = Date.now();
+  const aiByEh = {};
+  for (const r of aiRows) {
+    const m = /^ai:([0-9a-f]{64})$/.exec(r.key);
+    if (m) aiByEh[m[1]] = normalizeOverride(r.value);
+  }
   const users = [];
   for (const r of userRows) {
     if (!r.value || !r.value.email) continue;
@@ -157,6 +189,7 @@ async function loadAll(env) {
       email: r.value.email,
       createdAt: r.value.createdAt || 0,
       updatedAt: r.value.updatedAt || 0,
+      ai: aiByEh[eh] || { ...AI_OVERRIDE_DEFAULTS },
     });
   }
   const sessions = [];
@@ -211,12 +244,14 @@ async function actionOverview(env) {
       onlineUsers: recentLogins7,
       progressDocs: all.progRows.length,
       bySite: all.bySite,
+      aiCustomUsers: all.users.filter((u) => hasOverride(u.ai)).length,
     },
     settings: {
       siteName: cfg.siteName,
       allowRegister: cfg.allowRegister !== false,
       aiEnabled: cfg.aiEnabled !== false,
       aiDailyLimit: Number(cfg.aiDailyLimit) || 0,
+      aiIntervalSec: Number(cfg.aiIntervalSec) || 0,
     },
     recent,
   });
@@ -240,14 +275,25 @@ async function actionUsers(env, url) {
   const total = list.length;
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const safePage = Math.min(page, pages);
+  const cfg = await readSettings(env);
+  const gDaily = Math.max(0, Math.min(1000, Math.round(Number(cfg.aiDailyLimit) || 0)));
+  const gInterval = Math.max(0, Math.min(86400, Math.round(Number(cfg.aiIntervalSec) || 0)));
   const slice = list.slice((safePage - 1) * pageSize, safePage * pageSize).map((u) => ({
     email: u.email,
     createdAt: u.createdAt,
     sites: u.sites,
     sessions: u.sessions,
     isAdmin: isAdmin(env, u.email),
+    ai: { dailyLimit: u.ai.dailyLimit, intervalSec: u.ai.intervalSec },
+    aiEffective: {
+      dailyLimit: u.ai.dailyLimit !== null ? u.ai.dailyLimit : gDaily,
+      intervalSec: u.ai.intervalSec !== null ? u.ai.intervalSec : gInterval,
+    },
   }));
-  return json({ ok: true, total, page: safePage, pages, pageSize, filter, q, users: slice });
+  return json({
+    ok: true, total, page: safePage, pages, pageSize, filter, q, users: slice,
+    global: { aiDailyLimit: gDaily, aiIntervalSec: gInterval },
+  });
 }
 
 async function actionUserAdd(env, body) {
@@ -257,11 +303,18 @@ async function actionUserAdd(env, body) {
   if (pwErr) return json({ error: pwErr }, 400);
   const eh = await sha256hex(email);
   if (await env.PROGRESS.get(`u:${eh}`, 'json')) return json({ error: '该邮箱已经存在' }, 409);
+  const d = parseOverride(body.aiDailyLimit, 1000);
+  if (!d.ok) return json({ error: '每日 AI 次数需在 0–1000 之间' }, 400);
+  const iv = parseOverride(body.aiIntervalSec, 86400);
+  if (!iv.ok) return json({ error: 'AI 调用间隔需在 0–86400 秒之间' }, 400);
+
   const salt = randHex(16);
   const hash = await pbkdf2(String(body.password), salt, PBKDF2_ITER);
   const user = { email, salt, hash, iter: PBKDF2_ITER, createdAt: Date.now(), createdBy: 'admin' };
   await env.PROGRESS.put(`u:${eh}`, JSON.stringify(user));
-  return json({ ok: true, email });
+  const ov = { dailyLimit: d.value, intervalSec: iv.value };
+  if (hasOverride(ov)) await env.PROGRESS.put(`ai:${eh}`, JSON.stringify({ ...ov, updatedAt: Date.now() }));
+  return json({ ok: true, email, ai: ov });
 }
 
 async function actionUserUpdate(env, body, sess) {
@@ -279,12 +332,24 @@ async function actionUserUpdate(env, body, sess) {
   const newPassword = body.newPassword === undefined ? '' : String(body.newPassword || '');
   const pwErr = newPassword ? checkPassword(newPassword) : '';
   if (pwErr) return json({ error: pwErr }, 400);
-  if (newEmail === email && !newPassword) return json({ error: '没有需要修改的内容' }, 400);
+  if (newEmail === email && !newPassword && body.aiDailyLimit === undefined && body.aiIntervalSec === undefined) {
+    return json({ error: '没有需要修改的内容' }, 400);
+  }
 
   const newEh = await sha256hex(newEmail);
   if (newEmail !== email && (await env.PROGRESS.get(`u:${newEh}`, 'json'))) {
     return json({ error: '新邮箱已经被占用' }, 409);
   }
+
+  // 单账号 AI 覆盖设置（未传字段保持不变；传 ''/null 清除覆盖；传数字设定）
+  let oldOv = normalizeOverride(await env.PROGRESS.get(`ai:${oldEh}`, 'json'));
+  const d = parseOverride(body.aiDailyLimit, 1000);
+  if (!d.ok) return json({ error: '每日 AI 次数需在 0–1000 之间' }, 400);
+  const iv = parseOverride(body.aiIntervalSec, 86400);
+  if (!iv.ok) return json({ error: 'AI 调用间隔需在 0–86400 秒之间' }, 400);
+  const nextOv = { ...oldOv };
+  if (!d.keep) nextOv.dailyLimit = d.value;
+  if (!iv.keep) nextOv.intervalSec = iv.value;
 
   const user = { ...oldUser, email: newEmail, updatedAt: Date.now() };
   if (newPassword) {
@@ -309,6 +374,11 @@ async function actionUserUpdate(env, body, sess) {
       await env.PROGRESS.delete(p.key);
     }
     await env.PROGRESS.delete(`u:${oldEh}`);
+    // 迁移单账号 AI 设置与限速时间戳
+    if (hasOverride(nextOv)) await env.PROGRESS.put(`ai:${newEh}`, JSON.stringify({ ...nextOv, updatedAt: Date.now() }));
+    else await env.PROGRESS.delete(`ai:${newEh}`);
+    await env.PROGRESS.delete(`ai:${oldEh}`);
+    await env.PROGRESS.delete(`ai:last:${oldEh}`);
     if (newPassword) {
       // 改邮箱又改密码：强制所有旧会话下线
       for (const r of mine) await env.PROGRESS.delete(r.key);
@@ -322,8 +392,12 @@ async function actionUserUpdate(env, body, sess) {
       }
     }
   } else {
-    // 仅重置密码：踢掉该账号全部会话
-    for (const r of mine) await env.PROGRESS.delete(r.key);
+    // 邮箱不变：仅重置密码时踢掉该账号全部会话
+    if (newPassword) {
+      for (const r of mine) await env.PROGRESS.delete(r.key);
+    }
+    if (hasOverride(nextOv)) await env.PROGRESS.put(`ai:${oldEh}`, JSON.stringify({ ...nextOv, updatedAt: Date.now() }));
+    else await env.PROGRESS.delete(`ai:${oldEh}`);
   }
 
   await env.PROGRESS.put(`u:${newEh}`, JSON.stringify(user));
@@ -333,6 +407,7 @@ async function actionUserUpdate(env, body, sess) {
     passwordReset: !!newPassword,
     sessionsRevoked: newPassword ? mine.length : 0,
     selfAffected: newPassword && sess && normEmail(sess.email) === email,
+    ai: nextOv,
   });
 }
 
@@ -354,6 +429,8 @@ async function actionUserDelete(env, body, sess) {
     if (r.value && r.value.email === email) { await env.PROGRESS.delete(r.key); revoked++; }
   }
   await env.PROGRESS.delete(`u:${eh}`);
+  await env.PROGRESS.delete(`ai:${eh}`);
+  await env.PROGRESS.delete(`ai:last:${eh}`);
   return json({ ok: true, email, deletedProgress: progs.length, revokedSessions: revoked });
 }
 
@@ -378,6 +455,11 @@ async function actionSettingsSave(env, body) {
       const n = Number(input.aiDailyLimit !== undefined ? input.aiDailyLimit : cur.aiDailyLimit);
       if (!Number.isFinite(n)) return 0;
       return Math.max(0, Math.min(1000, Math.round(n)));
+    })(),
+    aiIntervalSec: (() => {
+      const n = Number(input.aiIntervalSec !== undefined ? input.aiIntervalSec : cur.aiIntervalSec);
+      if (!Number.isFinite(n)) return 0;
+      return Math.max(0, Math.min(86400, Math.round(n)));
     })(),
     aiExtraPrompt: String(input.aiExtraPrompt !== undefined ? input.aiExtraPrompt : cur.aiExtraPrompt).trim().slice(0, 500),
     updatedAt: Date.now(),
