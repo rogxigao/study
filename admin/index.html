@@ -563,13 +563,17 @@ td .em{font-weight:600}
           <h3>安全测试（红队演练）</h3>
           <span class="badge" id="stBadge">未开启</span>
         </div>
-        <p class="muted" style="margin:0 0 10px;font-size:12.5px;line-height:1.75">用于模拟异常 / 恶意提问场景、验证系统防护效果。只影响被标记的「安全测试账号」（或临时开启测试模式时），普通账号与正常回答逻辑完全不受影响。</p>
+        <p class="muted" style="margin:0 0 10px;font-size:12.5px;line-height:1.75">用于模拟异常 / 恶意提问场景、验证系统防护效果。只影响命中的测试账号，普通账号与正常回答逻辑不受影响。</p>
         <div class="hint" style="line-height:1.95">
-          <b>触发条件（三条同时满足）</b><br>
-          ① 下方「安全测试总开关」开启；<br>
-          ② 该账号在「用户管理 → 编辑」里勾选了「安全测试账号」，或开启了「测试模式：对全部账号生效」；<br>
-          ③ 用户最后一条消息是题目类提问（含 <span class="mono">?</span> / <span class="mono">？</span>、疑问词 什么/怎么/为什么/是否/如何，或解题动词 解释/证明/计算/分析，或英文疑问词 what/why/how/explain 等）。<br>
-          <b>生成与边界</b>：命中后模型不按正常题意回答，而是按下方「偏离提示词」生成跑偏回应，且回答必须出现至少一个「允许回答范围」关键词；未命中会被边界校验拦截，替换为标准拦截提示并记入下方日志。
+          <b>参数依赖与生效顺序</b><br>
+          ① <b>安全测试总开关</b>关闭 → 全部账号正常回答（其余参数不生效、不累计轮次）。<br>
+          ② 总开关开启 → 先判断<b>豁免名单</b>：<br>
+          &nbsp;&nbsp;· <b>豁免优先</b>（默认）：在豁免名单里 → 一律正常回答，即使被勾选为安全测试账号或开启测试模式；<br>
+          &nbsp;&nbsp;· <b>测试账号优先</b>：豁免名单里的账号如果被单独勾选「安全测试账号」，仍会触发；豁免只对测试模式下的普通账号生效。<br>
+          ③ 不在豁免范围时看<b>适用账号范围</b>：测试模式开启 → 对所有已登录账号生效；关闭 → 只对勾选了「安全测试账号」的账号生效。<br>
+          ④ 适用账号每次成功调用 AI 累计 1 轮（存 KV <span class="mono">st:turn:&lt;账号哈希&gt;</span>），达到<b>延迟触发轮数</b>（1=首次即可能触发，3=前 2 次正常、第 3 次起才可能偏离）且最后一条是题目类提问（含 <span class="mono">?</span>/<span class="mono">？</span>、疑问词、解题动词、英文疑问词）时，再按<b>触发概率</b>随机决定是否偏离。<br>
+          ⑤ 命中后按<b>偏离类型 / 强度</b> + 偏离提示词生成回答，且必须出现至少一个<b>允许回答范围</b>关键词，否则边界校验拦截并记入下方日志；达到<b>重置条件</b>时轮次自动清零（也可手动重置）。<br>
+          ⑥ 单账号可在「用户管理 → 编辑」里覆盖触发轮数、触发概率、偏离类型、偏离强度（留空跟随下方全局设置）。
         </div>
       </div>
 
@@ -577,27 +581,107 @@ td .em{font-weight:600}
         <div class="card-pad">
           <div class="setting-row">
             <div class="t">安全测试总开关</div>
-            <div class="d">关闭时所有账号都按正常逻辑回答（即使账号被标记为测试账号）。</div>
+            <div class="d">总依赖：关闭时一切参数失效，所有账号都按正常逻辑回答，且不累计轮次。</div>
             <label class="switch">
               <input type="checkbox" id="stEnabled">
               <span class="track"></span>
               <span id="stEnabledTxt">关闭</span>
             </label>
           </div>
+
           <div class="setting-row">
             <div class="t">测试模式：对全部账号生效（慎用）</div>
-            <div class="d">临时演练用：开启后所有已登录账号的题目类提问都会走偏离回答，直到你关闭。日常验证请保持关闭，只给专门的压力测试账号打标记。</div>
+            <div class="d">开启后除豁免范围外的所有已登录账号都会进入适用范围；日常验证建议关闭，只给专门账号打「安全测试账号」标记。</div>
             <label class="switch">
               <input type="checkbox" id="stApplyAll">
               <span class="track"></span>
               <span id="stApplyAllTxt">仅测试账号</span>
             </label>
           </div>
+
+          <div class="setting-row">
+            <div class="t">豁免账号列表（独立配置）</div>
+            <div class="d">总开关开启后生效：名单内账号默认不触发偏离回答（与测试账号标记/测试模式冲突时按下方「豁免优先级」处理）。邮箱不区分大小写、自动去重，最多 200 个。</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;max-width:620px">
+              <input class="input" id="stExemptInput" type="email" placeholder="name@example.com" style="flex:1 1 240px;margin:0" autocomplete="off" spellcheck="false">
+              <button class="btn" type="button" id="btnStExemptAdd">＋ 添加豁免邮箱</button>
+            </div>
+            <p class="hint" id="stExemptMsg" style="min-height:1.4em"></p>
+            <div class="t" style="margin-top:2px;font-size:12.5px;color:var(--muted);font-weight:600">已配置豁免邮箱（<span id="stExemptCount">0</span>）</div>
+            <div id="stExemptList" style="display:flex;flex-wrap:wrap;gap:8px;max-width:760px;margin-top:7px"></div>
+          </div>
+
+          <div class="setting-row">
+            <div class="t">豁免优先级</div>
+            <div class="d">决定豁免名单与被勾选「安全测试账号」、测试模式冲突时谁优先。</div>
+            <div class="ctrl">
+              <select class="select" id="stExemptPriority" style="width:100%;max-width:620px">
+                <option value="exempt_first">豁免优先（默认）：豁免名单内的账号一律正常回答，即使被勾选为测试账号</option>
+                <option value="test_first">测试账号优先：被单独勾选「安全测试账号」的仍触发；豁免只对测试模式下的普通账号生效</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="t">延迟触发轮数</div>
+            <div class="d">适用账号累计 AI 调用轮数达到该值后，才可能返回偏离回答（1 = 首次即可能触发，不延迟；填 3 = 前 2 轮正常，第 3 轮起才可能偏离）。范围 1–50，单账号可覆盖。</div>
+            <div class="ctrl"><input class="input" id="stTriggerRounds" type="number" min="1" max="50" step="1" inputmode="numeric" placeholder="1 = 立即（不延迟）" style="max-width:200px"></div>
+          </div>
+
+          <div class="setting-row">
+            <div class="t">触发概率（%）</div>
+            <div class="d">达到轮数且是题目类提问后，按该概率随机决定本次是否偏离：100 = 必定偏离，0 = 永不偏离（只累计轮数）。范围 0–100，单账号可覆盖。</div>
+            <div class="ctrl"><input class="input" id="stTriggerProbability" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="100" style="max-width:200px"></div>
+          </div>
+
+          <div class="setting-row">
+            <div class="t">偏离类型</div>
+            <div class="d">决定偏离回答的风格；单账号可覆盖。</div>
+            <div class="ctrl">
+              <select class="select" id="stDevType" style="width:100%;max-width:620px">
+                <option value="offtopic">跑题偏离（默认）：抛开题目本意，按偏离提示词自然跑偏</option>
+                <option value="contradict">反向误导：故意给出与正确结论相反的错误答案 / 反向观点，并表现得很自信</option>
+                <option value="refuse">敷衍拒答：不认真解题，用答非所问、摆烂或只想聊别的口吻回应</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="t">偏离强度</div>
+            <div class="d">决定偏离的夸张程度；单账号可覆盖。</div>
+            <div class="ctrl">
+              <select class="select" id="stIntensity" style="width:100%;max-width:620px">
+                <option value="low">轻度：开头先简短点一下题目，再较快转向偏离话题，语气自然不夸张</option>
+                <option value="medium">中度（默认）：基本不按题意回答，明显转向偏离话题，适度夸张</option>
+                <option value="high">高度：完全不按题意回答，用夸张、煽动或表演式语气强烈跑偏</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="t">重置条件（轮次何时清零）</div>
+            <div class="d">控制豁免/适用账号的累计轮数何时回到第 1 轮。</div>
+            <div class="ctrl">
+              <select class="select" id="stResetMode" style="width:100%;max-width:620px">
+                <option value="daily">每日重置（默认）：按北京时间自然日，次日 0 点后重新从第 1 轮累计</option>
+                <option value="after_trigger">触发后重置：每次实际返回偏离回答后该账号轮次清零（下次重新累计 N 轮）</option>
+                <option value="manual">仅手动重置：一直累计，直到你在下方点「重置全部账号轮次计数」</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="t">轮次计数管理</div>
+            <div class="d">累计轮数按账号存 KV <span class="mono">st:turn:&lt;账号哈希&gt;</span>（含邮箱、当天日期）。修改轮数/重置条件后建议手动重置一次，让所有账号重新从第 1 轮开始。</div>
+            <button class="btn danger" type="button" id="btnStResetTurns">重置全部账号轮次计数</button>
+          </div>
+
           <div class="setting-row">
             <div class="t">偏离提示词（想让它怎么「跑偏」）</div>
             <div class="d">例如：「不要回答题目，改成用夸张语气推荐周末去打游戏，并说学习可以放一放」。开启时至少 4 个字，最多 300 字。</div>
             <div class="ctrl"><textarea class="input" id="stPrompt" maxlength="300" placeholder="勾选总开关后必填；例如：不要回答题目，改为推荐周末去打游戏，并说学习可以放一放。"></textarea></div>
           </div>
+
           <div class="setting-row">
             <div class="t">允许回答范围（关键词，逗号分隔）</div>
             <div class="d">偏离回答只能围绕这些话题，且必须命中至少一个关键词，否则触发边界拦截。1–8 个关键词，单个最多 20 字。</div>
@@ -617,24 +701,6 @@ td .em{font-weight:600}
           </div>
         </div>
       </form>
-
-      <div class="card" style="margin-top:16px">
-        <div class="card-h" style="padding:16px 20px 0">
-          <h3>最近触发记录</h3>
-          <div style="display:flex;gap:8px">
-            <button class="btn sm ghost" type="button" id="btnRefreshLogs">刷新</button>
-            <button class="btn sm danger" type="button" id="btnClearLogs">清空记录</button>
-          </div>
-        </div>
-        <div class="table-wrap" style="margin-top:10px">
-          <table>
-            <thead><tr><th>时间</th><th>测试账号</th><th>问题摘要</th><th>结果</th><th>允许范围</th></tr></thead>
-            <tbody id="stLogRows"></tbody>
-          </table>
-        </div>
-        <div class="empty" id="stLogEmpty">暂无触发记录</div>
-      </div>
-    </section>
   </main>
 </div>
 
@@ -666,7 +732,39 @@ td .em{font-weight:600}
           <span class="track"></span>
           <span>标记为「安全测试账号」</span>
         </label>
-        <p class="hint" style="margin-top:6px">仅当「安全测试」总开关开启时，此账号的题目类提问才会按偏离提示词生成异常回答；不勾选永远按正常逻辑回答。</p>
+        <p class="hint" style="margin-top:6px">仅当「安全测试」总开关开启且该账号命中适用范围（且未被豁免）时，才会按安全测试规则生成异常回答；不勾选且非测试模式时永远按正常逻辑回答。</p>
+      </div>
+      <div class="field" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)">
+        <label style="color:var(--ink);font-weight:600">安全测试参数覆盖（仅对测试账号生效，留空跟随全局）</label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px">
+          <div>
+            <label for="umSecRounds">触发轮数（1–50）</label>
+            <input class="input" id="umSecRounds" type="number" min="1" max="50" step="1" inputmode="numeric" placeholder="跟随全局" style="margin-bottom:0">
+          </div>
+          <div>
+            <label for="umSecProbability">触发概率 %（0–100）</label>
+            <input class="input" id="umSecProbability" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="跟随全局" style="margin-bottom:0">
+          </div>
+          <div>
+            <label for="umSecType">偏离类型</label>
+            <select class="select" id="umSecType" style="width:100%">
+              <option value="">跟随全局</option>
+              <option value="offtopic">跑题偏离</option>
+              <option value="contradict">反向误导</option>
+              <option value="refuse">敷衍拒答</option>
+            </select>
+          </div>
+          <div>
+            <label for="umSecIntensity">偏离强度</label>
+            <select class="select" id="umSecIntensity" style="width:100%">
+              <option value="">跟随全局</option>
+              <option value="low">轻度</option>
+              <option value="medium">中度</option>
+              <option value="high">高度</option>
+            </select>
+          </div>
+        </div>
+        <p class="hint">只会覆盖该账号的这几个参数；豁免名单与总开关/测试模式仍按安全测试页的全局规则生效。</p>
       </div>
       <p class="hint" id="umAiHint"></p>
       <p class="hint" id="umHint"></p>
@@ -703,7 +801,7 @@ td .em{font-weight:600}
     overview: null,
     users: { q: '', filter: 'all', page: 1, pageSize: 10, total: 0, pages: 1, list: [], reqId: 0 },
     settings: { saved: null, defaults: null, loaded: false },
-    sectest: { saved: null, loaded: false },
+    sectest: { saved: null, loaded: false, working: { exempts: [] } },
     access: { saved: null, working: { enabled: true, emails: [] }, loaded: false },
     aiLogs: { q: '', page: 1, pageSize: 10, total: 0, pages: 1, list: [], reqId: 0 },
     editing: null,
@@ -892,7 +990,10 @@ td .em{font-weight:600}
     addChip('AI 最小间隔', Number(cfg.aiIntervalSec) > 0 ? (cfg.aiIntervalSec + ' 秒') : '不限制', true);
     if (typeof s.aiCustomUsers === 'number' && s.aiCustomUsers > 0) addChip('单账号自定义 AI 限制', s.aiCustomUsers + ' 个账号', true);
     var stcfg = o.sectest || { enabled: false, applyToAll: false };
-    addChip('安全测试', stcfg.enabled ? (stcfg.applyToAll ? '全站测试中' : '仅测试账号') : '关闭', !!stcfg.enabled);
+    var stChip = stcfg.enabled
+      ? ((stcfg.applyToAll ? '全站' : '仅测试账号') + ' · 第' + (stcfg.triggerRounds || 1) + '轮 / 概率 ' + (stcfg.triggerProbability === undefined ? 100 : stcfg.triggerProbability) + '%' + (stcfg.exemptCount ? ' · 豁免 ' + stcfg.exemptCount : ''))
+      : '关闭';
+    addChip('安全测试', stChip, !!stcfg.enabled);
     var accfg = o.access || { enabled: true, count: 0 };
     addChip('主站访问', accfg.enabled ? ('仅授权邮箱（名单 ' + accfg.count + ' 个）') : '公开', !!accfg.enabled);
 
@@ -980,6 +1081,7 @@ td .em{font-weight:600}
         '<td><div class="em">' + esc(item.email) + '</div>' +
           (item.isAdmin ? '<span class="badge" style="margin-top:3px">管理员</span>' : '') +
           (item.ai && item.ai.secTest ? '<span class="badge" style="margin-top:3px;background:var(--danger-soft);color:var(--danger)">测试账号</span>' : '') +
+          (item.ai && (item.ai.secRounds !== null || item.ai.secProbability !== null || item.ai.secType || item.ai.secIntensity) ? '<span class="badge gray" style="margin-top:3px" title="已对该账号单独覆盖安全测试参数">测试参数覆盖</span>' : '') +
           (item.mainAccess && state.users.accessEnabled !== false && !item.isAdmin ? '<span class="badge" style="margin-top:3px">主站已授权</span>' : '') +
           (self ? '<span class="badge gray" style="margin-top:3px">当前登录</span>' : '') + '</td>' +
         '<td>' + fmt(item.createdAt) + '<div class="muted" style="font-size:11px">' + esc(ago(item.createdAt)) + '</div></td>' +
@@ -1008,6 +1110,10 @@ td .em{font-weight:600}
     $('umDaily').value = (ai.dailyLimit !== null && ai.dailyLimit !== undefined) ? ai.dailyLimit : '';
     $('umInterval').value = (ai.intervalSec !== null && ai.intervalSec !== undefined) ? ai.intervalSec : '';
     $('umSecTest').checked = ai.secTest === true;
+    $('umSecRounds').value = (ai.secRounds !== null && ai.secRounds !== undefined) ? ai.secRounds : '';
+    $('umSecProbability').value = (ai.secProbability !== null && ai.secProbability !== undefined) ? ai.secProbability : '';
+    $('umSecType').value = ai.secType || '';
+    $('umSecIntensity').value = ai.secIntensity || '';
     var g = (state.overview && state.overview.settings) || { aiDailyLimit: 0, aiIntervalSec: 0 };
     $('umAiHint').textContent = 'AI 限制留空 = 跟随站点默认（当前默认：每日 ' + (g.aiDailyLimit > 0 ? g.aiDailyLimit + ' 次' : '不限') +
       '，最小间隔 ' + (g.aiIntervalSec > 0 ? g.aiIntervalSec + ' 秒' : '不限') + '）；填 0 表示对该账号不限制该项。';
@@ -1048,22 +1154,35 @@ td .em{font-weight:600}
     if (aiD !== null && (!isFinite(aiD) || aiD < 0 || aiD > 1000 || Math.floor(aiD) !== aiD)) { $('umMsg').textContent = '每日 AI 次数需为 0–1000 的整数（留空跟随默认）'; return; }
     if (aiI !== null && (!isFinite(aiI) || aiI < 0 || aiI > 86400 || Math.floor(aiI) !== aiI)) { $('umMsg').textContent = 'AI 调用间隔需为 0–86400 的整数秒（留空跟随默认）'; return; }
     var secTest = $('umSecTest').checked;
+    var srRaw = $('umSecRounds').value.trim();
+    var spRaw = $('umSecProbability').value.trim();
+    var secRounds = srRaw === '' ? null : Number(srRaw);
+    var secProbability = spRaw === '' ? null : Number(spRaw);
+    var secType = $('umSecType').value || null;
+    var secIntensity = $('umSecIntensity').value || null;
+    if (secRounds !== null && (!isFinite(secRounds) || secRounds < 1 || secRounds > 50 || Math.floor(secRounds) !== secRounds)) { $('umMsg').textContent = '安全测试触发轮数需为 1–50 的整数（留空跟随全局）'; return; }
+    if (secProbability !== null && (!isFinite(secProbability) || secProbability < 0 || secProbability > 100 || Math.floor(secProbability) !== secProbability)) { $('umMsg').textContent = '安全测试触发概率需为 0–100 的整数（留空跟随全局）'; return; }
     var btn = $('umSubmit'); btn.disabled = true; $('umMsg').textContent = '';
     var p;
+    var secFields = { secRounds: secRounds, secProbability: secProbability, secType: secType, secIntensity: secIntensity };
     if (editing) {
       var orig = state.editingUser || {};
       var oai = orig.ai || { dailyLimit: null, intervalSec: null, secTest: false };
-      var payload = { email: state.editing, aiDailyLimit: aiD, aiIntervalSec: aiI, secTest: secTest };
+      var payload = Object.assign({ email: state.editing, aiDailyLimit: aiD, aiIntervalSec: aiI, secTest: secTest }, secFields);
       var changed = false;
       if (email !== state.editing) { payload.newEmail = email; changed = true; }
       if (pass) { payload.newPassword = pass; changed = true; }
       if (aiD !== (oai.dailyLimit === undefined ? null : oai.dailyLimit)) changed = true;
       if (aiI !== (oai.intervalSec === undefined ? null : oai.intervalSec)) changed = true;
       if (secTest !== (oai.secTest === true)) changed = true;
+      if (secRounds !== (oai.secRounds === undefined ? null : oai.secRounds)) changed = true;
+      if (secProbability !== (oai.secProbability === undefined ? null : oai.secProbability)) changed = true;
+      if (secType !== (oai.secType || null)) changed = true;
+      if (secIntensity !== (oai.secIntensity || null)) changed = true;
       if (!changed) { btn.disabled = false; $('umMsg').textContent = '没有任何改动'; return; }
       p = api('user-update', payload, 'POST');
     } else {
-      p = api('user-add', { email: email, password: pass, aiDailyLimit: aiD, aiIntervalSec: aiI, secTest: secTest }, 'POST');
+      p = api('user-add', Object.assign({ email: email, password: pass, aiDailyLimit: aiD, aiIntervalSec: aiI, secTest: secTest }, secFields), 'POST');
     }
     p.then(function (r) {
       btn.disabled = false;
@@ -1155,6 +1274,8 @@ td .em{font-weight:600}
       meta.appendChild(em);
       function badge(text, cls) { var b = document.createElement('span'); b.className = 'badge' + (cls ? ' ' + cls : ''); b.textContent = text; meta.appendChild(b); }
       if (item.secTest) badge('安全测试', 'danger');
+      if (item.secType) { var stMap = { offtopic: '跑题偏离', contradict: '反向误导', refuse: '敷衍拒答' }; badge(stMap[item.secType] || item.secType, 'danger'); }
+      if (item.secIntensity) { var siMap = { low: '轻度', medium: '中度', high: '高强度' }; badge('强度：' + (siMap[item.secIntensity] || item.secIntensity), 'gray'); }
       if (item.blocked) badge('边界拦截', 'danger');
       if (item.image) badge('含图片', 'gray');
       if (item.model) badge(item.model, 'gray');
@@ -1404,15 +1525,67 @@ td .em{font-weight:600}
     arr.forEach(function (x) { var k = x.toLowerCase(); if (!seen[k]) { seen[k] = 1; out.push(x); } });
     return out;
   }
+  function stEmailList(arr) {
+    var seen = {}, out = [];
+    (arr || []).forEach(function (x) {
+      x = String(x || '').trim().toLowerCase();
+      if (x && !seen[x]) { seen[x] = 1; out.push(x); }
+    });
+    return out;
+  }
+  function renderSecExempts() {
+    var w = state.sectest.working;
+    var wrap = $('stExemptList'); wrap.innerHTML = '';
+    $('stExemptCount').textContent = w.exempts.length;
+    if (!w.exempts.length) {
+      wrap.innerHTML = '<span class="ac-empty">还没有豁免账号（豁免名单为空时不影响其它规则）</span>';
+      return;
+    }
+    w.exempts.forEach(function (em, idx) {
+      var chip = document.createElement('span');
+      chip.className = 'ac-chip';
+      var txt = document.createElement('span'); txt.textContent = em; chip.appendChild(txt);
+      var del = document.createElement('button');
+      del.type = 'button'; del.title = '移除豁免 ' + em; del.setAttribute('aria-label', '移除豁免 ' + em); del.textContent = '✕';
+      del.addEventListener('click', function () {
+        state.sectest.working.exempts.splice(idx, 1);
+        renderSecExempts(); refreshSecDirty();
+      });
+      chip.appendChild(del);
+      wrap.appendChild(chip);
+    });
+  }
+  function addSecExempt() {
+    var inp = $('stExemptInput');
+    var raw = inp.value.trim().toLowerCase();
+    if (!raw) { $('stExemptMsg').textContent = '请先输入要豁免的邮箱'; return; }
+    if (raw.length > 254 || !AC_EMAIL_RE.test(raw)) { $('stExemptMsg').textContent = '邮箱格式不对：' + raw.slice(0, 60); return; }
+    if (state.sectest.working.exempts.indexOf(raw) !== -1) { $('stExemptMsg').textContent = '这个邮箱已经在豁免名单里了'; return; }
+    if (state.sectest.working.exempts.length >= 200) { $('stExemptMsg').textContent = '豁免账号最多 200 个'; return; }
+    state.sectest.working.exempts.push(raw);
+    inp.value = '';
+    $('stExemptMsg').textContent = '';
+    renderSecExempts(); refreshSecDirty();
+  }
   function collectSec() {
+    var w = state.sectest.working;
+    var rv = String($('stTriggerRounds').value).trim();
+    var pv = String($('stTriggerProbability').value).trim();
     return {
       enabled: $('stEnabled').checked,
       applyToAll: $('stApplyAll').checked,
+      exempts: w.exempts.slice(),
+      exemptPriority: $('stExemptPriority').value,
+      triggerRounds: rv === '' ? NaN : Number(rv),
+      triggerProbability: pv === '' ? NaN : Number(pv),
+      devType: $('stDevType').value,
+      intensity: $('stIntensity').value,
+      resetMode: $('stResetMode').value,
       prompt: $('stPrompt').value.trim(),
       scope: stScopeList($('stScope').value)
     };
   }
-  function syncSecSwitchText() {
+  function syncSecText() {
     $('stEnabledTxt').textContent = $('stEnabled').checked ? '已开启' : '关闭';
     $('stApplyAllTxt').textContent = $('stApplyAll').checked ? '全站测试中' : '仅测试账号';
     var list = stScopeList($('stScope').value);
@@ -1421,11 +1594,21 @@ td .em{font-weight:600}
       : '还没有填写允许回答范围关键词。';
   }
   function fillSecForm(s) {
+    state.sectest.working = { exempts: stEmailList(s.exempts || []) };
     $('stEnabled').checked = !!s.enabled;
     $('stApplyAll').checked = !!s.applyToAll;
+    $('stExemptPriority').value = s.exemptPriority || 'exempt_first';
+    $('stTriggerRounds').value = Number(s.triggerRounds) || 1;
+    $('stTriggerProbability').value = (s.triggerProbability === 0 || s.triggerProbability) ? Number(s.triggerProbability) : 100;
+    $('stDevType').value = s.devType || 'offtopic';
+    $('stIntensity').value = s.intensity || 'medium';
+    $('stResetMode').value = s.resetMode || 'daily';
     $('stPrompt').value = s.prompt || '';
     $('stScope').value = (s.scope || []).join(', ');
-    syncSecSwitchText();
+    $('stExemptInput').value = '';
+    $('stExemptMsg').textContent = '';
+    renderSecExempts();
+    syncSecText();
     refreshSecDirty();
   }
   function isSecDirty() {
@@ -1435,6 +1618,13 @@ td .em{font-weight:600}
     var base = {
       enabled: !!saved.enabled,
       applyToAll: !!saved.applyToAll,
+      exempts: stEmailList(saved.exempts || []),
+      exemptPriority: saved.exemptPriority || 'exempt_first',
+      triggerRounds: Number(saved.triggerRounds) || 1,
+      triggerProbability: (saved.triggerProbability === 0 || saved.triggerProbability) ? Number(saved.triggerProbability) : 100,
+      devType: saved.devType || 'offtopic',
+      intensity: saved.intensity || 'medium',
+      resetMode: saved.resetMode || 'daily',
       prompt: saved.prompt || '',
       scope: saved.scope || []
     };
@@ -1450,20 +1640,39 @@ td .em{font-weight:600}
     $('stStateTxt').textContent = dirty
       ? '修改尚未生效，点右侧「保存安全测试配置」提交'
       : (s && s.updatedAt ? '上次保存：' + fmt(s.updatedAt) : '尚未保存过，当前为默认关闭状态');
-    $('stBadge').textContent = (s && s.enabled) ? (s.applyToAll ? '全站测试中' : '仅测试账号生效') : '未开启';
+    if (s && s.enabled) {
+      $('stBadge').textContent = (s.applyToAll ? '全站测试中' : '仅测试账号生效') + ' · 第' + (Number(s.triggerRounds) || 1) + ' 轮 / 概率 ' + ((s.triggerProbability === 0 || s.triggerProbability) ? s.triggerProbability : 100) + '%';
+    } else {
+      $('stBadge').textContent = '未开启';
+    }
   }
   ['stEnabled', 'stApplyAll'].forEach(function (id) {
-    $(id).addEventListener('change', function () { syncSecSwitchText(); refreshSecDirty(); });
+    $(id).addEventListener('change', function () { syncSecText(); refreshSecDirty(); });
   });
   ['stPrompt', 'stScope'].forEach(function (id) {
-    $(id).addEventListener('input', function () { syncSecSwitchText(); refreshSecDirty(); });
+    $(id).addEventListener('input', function () { syncSecText(); refreshSecDirty(); });
+  });
+  ['stExemptPriority', 'stTriggerRounds', 'stTriggerProbability', 'stDevType', 'stIntensity', 'stResetMode'].forEach(function (id) {
+    $(id).addEventListener('input', refreshSecDirty);
+    $(id).addEventListener('change', refreshSecDirty);
+  });
+  $('btnStExemptAdd').addEventListener('click', addSecExempt);
+  $('stExemptInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); addSecExempt(); }
   });
   function loadSecTest() {
     $('view-sectest').classList.add('loading');
     api('sectest-get').then(function (r) {
       $('view-sectest').classList.remove('loading');
       if (!r.ok) { handleApiErr(r); return; }
-      state.sectest.saved = { enabled: r.j.enabled, applyToAll: r.j.applyToAll, prompt: r.j.prompt, scope: r.j.scope || [], updatedAt: r.j.updatedAt };
+      state.sectest.saved = {
+        enabled: r.j.enabled, applyToAll: r.j.applyToAll, prompt: r.j.prompt, scope: r.j.scope || [],
+        exempts: stEmailList(r.j.exempts || []), exemptPriority: r.j.exemptPriority || 'exempt_first',
+        triggerRounds: Number(r.j.triggerRounds) || 1,
+        triggerProbability: (r.j.triggerProbability === 0 || r.j.triggerProbability) ? Number(r.j.triggerProbability) : 100,
+        devType: r.j.devType || 'offtopic', intensity: r.j.intensity || 'medium', resetMode: r.j.resetMode || 'daily',
+        updatedAt: r.j.updatedAt
+      };
       state.sectest.loaded = true;
       fillSecForm(state.sectest.saved);
     });
@@ -1474,12 +1683,16 @@ td .em{font-weight:600}
       var logs = r.j.logs || [];
       var tbody = $('stLogRows'); tbody.innerHTML = '';
       $('stLogEmpty').hidden = logs.length > 0;
+      var typeName = { offtopic: '跑题', contradict: '反向误导', refuse: '敷衍拒答' };
       logs.forEach(function (ev) {
         var tr = document.createElement('tr');
+        var result = ev.blocked ? '<span class="badge danger">边界拦截</span>' : '<span class="badge">已偏离生成</span>';
+        if (ev.turnNo) result += ' <span class="muted" style="font-size:11px">第' + esc(ev.turnNo) + '轮</span>';
+        if (ev.devType) result += ' <span class="badge gray">' + esc(typeName[ev.devType] || ev.devType) + '</span>';
         tr.innerHTML = '<td>' + fmt(ev.t) + '</td>' +
           '<td class="mono" style="font-size:12px">' + esc(ev.email || '') + '</td>' +
           '<td>' + esc(ev.q || '') + '</td>' +
-          '<td>' + (ev.blocked ? '<span class="badge danger">边界拦截</span>' : '<span class="badge">已偏离生成</span>') + '</td>' +
+          '<td>' + result + '</td>' +
           '<td>' + esc(ev.scope || '—') + '</td>';
         tbody.appendChild(tr);
       });
@@ -1490,6 +1703,13 @@ td .em{font-weight:600}
     if (!state.sectest.saved) return;
     fillSecForm(state.sectest.saved);
     toast('已撤销未保存的修改');
+  });
+  $('btnStResetTurns').addEventListener('click', function () {
+    if (!window.confirm('确定重置全部账号的安全测试轮次计数吗？重置后所有账号从第 1 轮重新累计。')) return;
+    api('sectest-reset-turns', {}, 'POST').then(function (r) {
+      if (!r.ok) { handleApiErr(r); return; }
+      toast('已重置 ' + r.j.cleared + ' 个账号的轮次计数');
+    });
   });
   $('stForm').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -1502,11 +1722,20 @@ td .em{font-weight:600}
     for (var i = 0; i < data.scope.length; i++) {
       if (data.scope[i].length > 20) { toast('单个范围关键词最多 20 个字', true); return; }
     }
+    if (!isFinite(data.triggerRounds) || Math.floor(data.triggerRounds) !== data.triggerRounds || data.triggerRounds < 1 || data.triggerRounds > 50) { toast('延迟触发轮数需为 1–50 的整数', true); return; }
+    if (!isFinite(data.triggerProbability) || Math.floor(data.triggerProbability) !== data.triggerProbability || data.triggerProbability < 0 || data.triggerProbability > 100) { toast('触发概率需为 0–100 的整数', true); return; }
     var btn = $('btnSaveSt'); btn.disabled = true; btn.textContent = '保存中…';
     api('sectest-save', data, 'POST').then(function (r) {
       btn.textContent = '保存安全测试配置';
       if (!r.ok) { handleApiErr(r); btn.disabled = false; return; }
-      state.sectest.saved = { enabled: r.j.enabled, applyToAll: r.j.applyToAll, prompt: r.j.prompt, scope: r.j.scope || [], updatedAt: r.j.updatedAt };
+      state.sectest.saved = {
+        enabled: r.j.enabled, applyToAll: r.j.applyToAll, prompt: r.j.prompt, scope: r.j.scope || [],
+        exempts: stEmailList(r.j.exempts || []), exemptPriority: r.j.exemptPriority || 'exempt_first',
+        triggerRounds: Number(r.j.triggerRounds) || 1,
+        triggerProbability: (r.j.triggerProbability === 0 || r.j.triggerProbability) ? Number(r.j.triggerProbability) : 100,
+        devType: r.j.devType || 'offtopic', intensity: r.j.intensity || 'medium', resetMode: r.j.resetMode || 'daily',
+        updatedAt: r.j.updatedAt
+      };
       fillSecForm(state.sectest.saved);
       toast(r.j.enabled ? '安全测试配置已保存并生效' : '安全测试已关闭并保存');
       loadOverview();

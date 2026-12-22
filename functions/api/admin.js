@@ -15,7 +15,7 @@
  *   POST /api/admin?action=user-delete {email}
  *   POST /api/admin?action=settings-save {settings:{siteName, allowRegister, aiEnabled, aiDailyLimit, aiIntervalSec, aiExtraPrompt}}
  *   GET  /api/admin?action=access-get / POST access-save {enabled, emails[]}   主站 gahaga.eu.cc 访问白名单（KV cfg:access）
- *   GET/POST /api/admin?action=sectest-get|sectest-save|sectest-log|sectest-log-clear 安全测试
+ *   GET/POST /api/admin?action=sectest-get|sectest-save|sectest-log|sectest-log-clear|sectest-reset-turns 安全测试
  *   GET  /api/admin?action=ai-logs&q=&page=&pageSize=   账号与 AI 对话记录（KV ai:log:*，30 天）
  *   POST /api/admin?action=ai-logs-clear {email?}       清空全部或指定邮箱的 AI 对话记录
  *
@@ -134,22 +134,74 @@ async function readSettings(env) {
   return { ...SETTINGS_DEFAULTS, ...saved };
 }
 
-const AI_OVERRIDE_DEFAULTS = { dailyLimit: null, intervalSec: null, secTest: false };
+const AI_OVERRIDE_DEFAULTS = { dailyLimit: null, intervalSec: null, secTest: false, secRounds: null, secProbability: null, secType: null, secIntensity: null };
 
-const SECTEST_DEFAULTS = { enabled: false, applyToAll: false, prompt: '', scope: [] };
+const SEC_DEV_TYPES = ['offtopic', 'contradict', 'refuse'];
+const SEC_INTENSITIES = ['low', 'medium', 'high'];
+const SEC_PRIORITIES = ['exempt_first', 'test_first'];
+const SEC_RESET_MODES = ['daily', 'after_trigger', 'manual'];
+
+const SECTEST_DEFAULTS = {
+  enabled: false, applyToAll: false, prompt: '', scope: [], exempts: [],
+  exemptPriority: 'exempt_first', triggerRounds: 1, triggerProbability: 100,
+  devType: 'offtopic', intensity: 'medium', resetMode: 'daily',
+};
+
+function secInt(v, min, max, def) {
+  if (v === undefined || v === null || v === '') return def;
+  const n = Number(v);
+  if (!Number.isFinite(n)) return def;
+  return Math.max(min, Math.min(max, Math.round(n)));
+}
 
 function normalizeOverride(o) {
-  const out = { dailyLimit: null, intervalSec: null, secTest: false };
+  const out = { dailyLimit: null, intervalSec: null, secTest: false, secRounds: null, secProbability: null, secType: null, secIntensity: null };
   if (o && typeof o === 'object') {
     if (typeof o.dailyLimit === 'number' && Number.isFinite(o.dailyLimit)) out.dailyLimit = Math.max(0, Math.min(1000, Math.round(o.dailyLimit)));
     if (typeof o.intervalSec === 'number' && Number.isFinite(o.intervalSec)) out.intervalSec = Math.max(0, Math.min(86400, Math.round(o.intervalSec)));
     out.secTest = o.secTest === true;
+    if (typeof o.secRounds === 'number' && Number.isFinite(o.secRounds)) out.secRounds = Math.max(1, Math.min(50, Math.round(o.secRounds)));
+    if (typeof o.secProbability === 'number' && Number.isFinite(o.secProbability)) out.secProbability = Math.max(0, Math.min(100, Math.round(o.secProbability)));
+    if (SEC_DEV_TYPES.includes(o.secType)) out.secType = o.secType;
+    if (SEC_INTENSITIES.includes(o.secIntensity)) out.secIntensity = o.secIntensity;
   }
   return out;
 }
 
 function hasOverride(o) {
-  return o.dailyLimit !== null || o.intervalSec !== null || o.secTest === true;
+  return o.dailyLimit !== null || o.intervalSec !== null || o.secTest === true ||
+    o.secRounds !== null || o.secProbability !== null || o.secType !== null || o.secIntensity !== null;
+}
+
+/* 单账号安全测试覆盖字段（触发轮数 / 概率 / 偏离类型 / 强度）；undefined=不改，null/''=清除跟随全局 */
+function applySecOverridePatch(body, ov) {
+  if (body.secRounds !== undefined) {
+    if (body.secRounds === null || body.secRounds === '') ov.secRounds = null;
+    else {
+      const n = Number(body.secRounds);
+      if (!Number.isFinite(n) || Math.floor(n) !== n || n < 1 || n > 50) return '安全测试触发轮数需为 1–50 的整数';
+      ov.secRounds = n;
+    }
+  }
+  if (body.secProbability !== undefined) {
+    if (body.secProbability === null || body.secProbability === '') ov.secProbability = null;
+    else {
+      const n = Number(body.secProbability);
+      if (!Number.isFinite(n) || Math.floor(n) !== n || n < 0 || n > 100) return '安全测试触发概率需为 0–100 的整数';
+      ov.secProbability = n;
+    }
+  }
+  if (body.secType !== undefined) {
+    if (body.secType === null || body.secType === '') ov.secType = null;
+    else if (!SEC_DEV_TYPES.includes(body.secType)) return '偏离类型只支持 offtopic / contradict / refuse';
+    else ov.secType = body.secType;
+  }
+  if (body.secIntensity !== undefined) {
+    if (body.secIntensity === null || body.secIntensity === '') ov.secIntensity = null;
+    else if (!SEC_INTENSITIES.includes(body.secIntensity)) return '偏离强度只支持 low / medium / high';
+    else ov.secIntensity = body.secIntensity;
+  }
+  return '';
 }
 
 /* 安全测试（红队演练）配置：KV cfg:sectest */
@@ -178,11 +230,19 @@ function parseScope(input) {
 function normalizeSecTest(o) {
   const src = (o && typeof o === 'object') ? o : {};
   const sc = Array.isArray(src.scope) ? parseScope(src.scope) : { ok: false };
+  const ex = parseAccessEmails(Array.isArray(src.exempts) ? src.exempts : []);
   return {
     enabled: src.enabled === true,
     applyToAll: src.applyToAll === true,
     prompt: String(src.prompt || '').slice(0, 300),
     scope: sc.ok ? sc.scope : [],
+    exempts: ex.ok ? ex.emails : [],
+    exemptPriority: SEC_PRIORITIES.includes(src.exemptPriority) ? src.exemptPriority : 'exempt_first',
+    triggerRounds: secInt(src.triggerRounds, 1, 50, 1),
+    triggerProbability: secInt(src.triggerProbability, 0, 100, 100),
+    devType: SEC_DEV_TYPES.includes(src.devType) ? src.devType : 'offtopic',
+    intensity: SEC_INTENSITIES.includes(src.intensity) ? src.intensity : 'medium',
+    resetMode: SEC_RESET_MODES.includes(src.resetMode) ? src.resetMode : 'daily',
     updatedAt: src.updatedAt || null,
   };
 }
@@ -333,7 +393,10 @@ async function actionOverview(env) {
       aiDailyLimit: Number(cfg.aiDailyLimit) || 0,
       aiIntervalSec: Number(cfg.aiIntervalSec) || 0,
     },
-    sectest: { enabled: sec.enabled, applyToAll: sec.applyToAll, hasPrompt: !!sec.prompt, scopeCount: sec.scope.length },
+    sectest: {
+      enabled: sec.enabled, applyToAll: sec.applyToAll, hasPrompt: !!sec.prompt, scopeCount: sec.scope.length,
+      exemptCount: sec.exempts.length, triggerRounds: sec.triggerRounds, triggerProbability: sec.triggerProbability,
+    },
     access: { enabled: acc.enabled, count: acc.emails.length },
     recent,
   });
@@ -393,11 +456,14 @@ async function actionUserAdd(env, body) {
   const iv = parseOverride(body.aiIntervalSec, 86400);
   if (!iv.ok) return json({ error: 'AI 调用间隔需在 0–86400 秒之间' }, 400);
 
+  const ov = { dailyLimit: d.value, intervalSec: iv.value, secTest: body.secTest === true, secRounds: null, secProbability: null, secType: null, secIntensity: null };
+  const secErr = applySecOverridePatch(body, ov);
+  if (secErr) return json({ error: secErr }, 400);
+
   const salt = randHex(16);
   const hash = await pbkdf2(String(body.password), salt, PBKDF2_ITER);
   const user = { email, salt, hash, iter: PBKDF2_ITER, createdAt: Date.now(), createdBy: 'admin' };
   await env.PROGRESS.put(`u:${eh}`, JSON.stringify(user));
-  const ov = { dailyLimit: d.value, intervalSec: iv.value, secTest: body.secTest === true };
   if (hasOverride(ov)) await env.PROGRESS.put(`ai:${eh}`, JSON.stringify({ ...ov, updatedAt: Date.now() }));
   return json({ ok: true, email, ai: ov });
 }
@@ -417,7 +483,9 @@ async function actionUserUpdate(env, body, sess) {
   const newPassword = body.newPassword === undefined ? '' : String(body.newPassword || '');
   const pwErr = newPassword ? checkPassword(newPassword) : '';
   if (pwErr) return json({ error: pwErr }, 400);
-  if (newEmail === email && !newPassword && body.aiDailyLimit === undefined && body.aiIntervalSec === undefined && body.secTest === undefined) {
+  if (newEmail === email && !newPassword && body.aiDailyLimit === undefined && body.aiIntervalSec === undefined &&
+      body.secTest === undefined && body.secRounds === undefined && body.secProbability === undefined &&
+      body.secType === undefined && body.secIntensity === undefined) {
     return json({ error: '没有需要修改的内容' }, 400);
   }
 
@@ -436,6 +504,8 @@ async function actionUserUpdate(env, body, sess) {
   if (!d.keep) nextOv.dailyLimit = d.value;
   if (!iv.keep) nextOv.intervalSec = iv.value;
   if (body.secTest !== undefined) nextOv.secTest = body.secTest === true;
+  const secPatchErr = applySecOverridePatch(body, nextOv);
+  if (secPatchErr) return json({ error: secPatchErr }, 400);
 
   const user = { ...oldUser, email: newEmail, updatedAt: Date.now() };
   if (newPassword) {
@@ -465,6 +535,7 @@ async function actionUserUpdate(env, body, sess) {
     else await env.PROGRESS.delete(`ai:${newEh}`);
     await env.PROGRESS.delete(`ai:${oldEh}`);
     await env.PROGRESS.delete(`ai:last:${oldEh}`);
+    await env.PROGRESS.delete(`st:turn:${oldEh}`);
     // 主站访问白名单里若有旧邮箱，同步改成新邮箱
     const accNow = await readAccess(env);
     if (accNow.emails.includes(email)) {
@@ -523,6 +594,7 @@ async function actionUserDelete(env, body, sess) {
   await env.PROGRESS.delete(`u:${eh}`);
   await env.PROGRESS.delete(`ai:${eh}`);
   await env.PROGRESS.delete(`ai:last:${eh}`);
+  await env.PROGRESS.delete(`st:turn:${eh}`);
   return json({ ok: true, email, deletedProgress: progs.length, revokedSessions: revoked });
 }
 
@@ -571,6 +643,13 @@ async function actionSecTestGet(env) {
     prompt: sec.prompt,
     scope: sec.scope,
     scopeText: sec.scope.join(', '),
+    exempts: sec.exempts,
+    exemptPriority: sec.exemptPriority,
+    triggerRounds: sec.triggerRounds,
+    triggerProbability: sec.triggerProbability,
+    devType: sec.devType,
+    intensity: sec.intensity,
+    resetMode: sec.resetMode,
     updatedAt: sec.updatedAt,
     defaults: SECTEST_DEFAULTS,
   });
@@ -583,13 +662,55 @@ async function actionSecTestSave(env, body) {
   if (prompt.length > 300) return json({ error: '偏离提示词最多 300 字' }, 400);
   const sc = parseScope(body.scope);
   if (!sc.ok) return json({ error: sc.error }, 400);
+  const ex = parseAccessEmails(body.exempts !== undefined ? body.exempts : []);
+  if (!ex.ok) return json({ error: ex.error.replace('授权邮箱', '豁免邮箱') }, 400);
+
+  const exemptPriority = body.exemptPriority === undefined ? 'exempt_first' : body.exemptPriority;
+  if (!SEC_PRIORITIES.includes(exemptPriority)) return json({ error: '豁免优先级只支持 exempt_first / test_first' }, 400);
+  const checkInt = (v, min, max, def, msg) => {
+    if (v === undefined) return { ok: true, value: def };
+    const n = Number(v);
+    if (!Number.isFinite(n) || Math.floor(n) !== n || n < min || n > max) return { ok: false, error: msg };
+    return { ok: true, value: n };
+  };
+  const tr = checkInt(body.triggerRounds, 1, 50, 1, '触发轮数需为 1–50 的整数');
+  if (!tr.ok) return json({ error: tr.error }, 400);
+  const tp = checkInt(body.triggerProbability, 0, 100, 100, '触发概率需为 0–100 的整数');
+  if (!tp.ok) return json({ error: tp.error }, 400);
+  const devType = body.devType === undefined ? 'offtopic' : body.devType;
+  if (!SEC_DEV_TYPES.includes(devType)) return json({ error: '偏离类型只支持 offtopic / contradict / refuse' }, 400);
+  const intensity = body.intensity === undefined ? 'medium' : body.intensity;
+  if (!SEC_INTENSITIES.includes(intensity)) return json({ error: '偏离强度只支持 low / medium / high' }, 400);
+  const resetMode = body.resetMode === undefined ? 'daily' : body.resetMode;
+  if (!SEC_RESET_MODES.includes(resetMode)) return json({ error: '重置条件只支持 daily / after_trigger / manual' }, 400);
+
   if (enabled) {
     if (prompt.length < 4) return json({ error: '开启安全测试时，偏离提示词至少 4 个字' }, 400);
     if (sc.scope.length < 1) return json({ error: '开启安全测试时，至少填写 1 个允许回答范围关键词' }, 400);
   }
-  const next = { enabled, applyToAll, prompt, scope: sc.scope, updatedAt: Date.now() };
+  const next = {
+    enabled, applyToAll, prompt, scope: sc.scope,
+    exempts: ex.emails, exemptPriority,
+    triggerRounds: tr.value, triggerProbability: tp.value,
+    devType, intensity, resetMode,
+    updatedAt: Date.now(),
+  };
   await env.PROGRESS.put('cfg:sectest', JSON.stringify(next));
   return json({ ok: true, ...next, scopeText: next.scope.join(', ') });
+}
+
+async function actionSecTestResetTurns(env, body) {
+  const email = normEmail(body && body.email);
+  const rows = await listAll(env, 'st:turn:', true);
+  let cleared = 0;
+  for (const r of rows) {
+    const ev = r.value || {};
+    if (!email || String(ev.email || '').toLowerCase() === email) {
+      await env.PROGRESS.delete(r.key);
+      cleared++;
+    }
+  }
+  return json({ ok: true, cleared, email });
 }
 
 async function actionSecTestLog(env) {
@@ -647,6 +768,8 @@ async function actionAiLogs(env, url) {
     model: l.model || '',
     secTest: l.secTest === true,
     blocked: l.blocked === true,
+    secType: l.secType || '',
+    secIntensity: l.secIntensity || '',
   }));
   return json({ ok: true, total, page: safe, pages, pageSize, q, logs: slice });
 }
@@ -710,6 +833,7 @@ async function handle(context) {
     case 'settings-save': return actionSettingsSave(env, body);
     case 'sectest-save': return actionSecTestSave(env, body);
     case 'sectest-log-clear': return actionSecTestLogClear(env);
+    case 'sectest-reset-turns': return actionSecTestResetTurns(env, body);
     case 'access-save': return actionAccessSave(env, body);
     case 'ai-logs-clear': return actionAiLogsClear(env, body);
     default: return json({ error: 'action 不支持' }, 400);
