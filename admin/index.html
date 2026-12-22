@@ -701,6 +701,24 @@ td .em{font-weight:600}
           </div>
         </div>
       </form>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-h" style="padding:16px 20px 0">
+          <h3>最近触发记录</h3>
+          <div style="display:flex;gap:8px">
+            <button class="btn sm ghost" type="button" id="btnRefreshLogs">刷新</button>
+            <button class="btn sm danger" type="button" id="btnClearLogs">清空记录</button>
+          </div>
+        </div>
+        <div class="table-wrap" style="margin-top:10px">
+          <table>
+            <thead><tr><th>时间</th><th>测试账号</th><th>问题摘要</th><th>结果</th><th>允许范围</th></tr></thead>
+            <tbody id="stLogRows"></tbody>
+          </table>
+        </div>
+        <div class="empty" id="stLogEmpty">暂无触发记录</div>
+      </div>
+    </section>
   </main>
 </div>
 
