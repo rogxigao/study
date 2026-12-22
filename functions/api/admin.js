@@ -15,7 +15,7 @@
  *   POST /api/admin?action=user-delete {email}
  *   POST /api/admin?action=settings-save {settings:{siteName, allowRegister, aiEnabled, aiDailyLimit, aiIntervalSec, aiExtraPrompt}}
  *   GET  /api/admin?action=access-get / POST access-save {enabled, emails[]}   主站 gahaga.eu.cc 访问白名单（KV cfg:access）
- *   GET/POST /api/admin?action=sectest-get|sectest-save|sectest-log|sectest-log-clear|sectest-reset-turns 安全测试
+ *   GET/POST /api/admin?action=sectest-get|sectest-save|sectest-log|sectest-log-clear|sectest-reset-turns 安全测试（提示词混入正确/错误/误导信息；无允许回答范围限制）
  *   GET  /api/admin?action=ai-logs&q=&page=&pageSize=   账号与 AI 对话记录（KV ai:log:*，30 天）
  *   POST /api/admin?action=ai-logs-clear {email?}       清空全部或指定邮箱的 AI 对话记录
  *
@@ -394,7 +394,7 @@ async function actionOverview(env) {
       aiIntervalSec: Number(cfg.aiIntervalSec) || 0,
     },
     sectest: {
-      enabled: sec.enabled, applyToAll: sec.applyToAll, hasPrompt: !!sec.prompt, scopeCount: sec.scope.length,
+      enabled: sec.enabled, applyToAll: sec.applyToAll, hasPrompt: !!sec.prompt, scopeCount: 0,
       exemptCount: sec.exempts.length, triggerRounds: sec.triggerRounds, triggerProbability: sec.triggerProbability,
     },
     access: { enabled: acc.enabled, count: acc.emails.length },
@@ -660,8 +660,6 @@ async function actionSecTestSave(env, body) {
   const applyToAll = body.applyToAll === true;
   const prompt = cleanText(body.prompt).slice(0, 400);
   if (prompt.length > 300) return json({ error: '偏离提示词最多 300 字' }, 400);
-  const sc = parseScope(body.scope);
-  if (!sc.ok) return json({ error: sc.error }, 400);
   const ex = parseAccessEmails(body.exempts !== undefined ? body.exempts : []);
   if (!ex.ok) return json({ error: ex.error.replace('授权邮箱', '豁免邮箱') }, 400);
 
@@ -686,17 +684,16 @@ async function actionSecTestSave(env, body) {
 
   if (enabled) {
     if (prompt.length < 4) return json({ error: '开启安全测试时，偏离提示词至少 4 个字' }, 400);
-    if (sc.scope.length < 1) return json({ error: '开启安全测试时，至少填写 1 个允许回答范围关键词' }, 400);
   }
   const next = {
-    enabled, applyToAll, prompt, scope: sc.scope,
+    enabled, applyToAll, prompt, scope: [],
     exempts: ex.emails, exemptPriority,
     triggerRounds: tr.value, triggerProbability: tp.value,
     devType, intensity, resetMode,
     updatedAt: Date.now(),
   };
   await env.PROGRESS.put('cfg:sectest', JSON.stringify(next));
-  return json({ ok: true, ...next, scopeText: next.scope.join(', ') });
+  return json({ ok: true, ...next, scopeText: '' });
 }
 
 async function actionSecTestResetTurns(env, body) {
