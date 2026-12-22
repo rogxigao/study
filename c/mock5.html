@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>模拟考五 · C语言模拟考 | 课程精读</title>
+<meta name="description" content="17 道题（13 编程 + 4 填空）。分期还款、字母统计、ASCII 差、大于平均分、输出不同的数、回文串、破密、求函数值等，第 14~17 题为指针/链表填空。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%2324483e'%3E%3Ctext x='32' y='43' font-family='Consolas,monospace' font-size='25' font-weight='700' fill='%23ffffff' text-anchor='middle'%3EC%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#FAF9F6;--surface:#fff;--s2:#F4F1EA;--ink:#17181A;--ink2:#4B4D52;--ink3:#8B8C90;--line:#E6E1D6;--accent:#24483E;--soft:#E4EDE9;--amber:#93651A;--amberSoft:#F8EFDB;--violet:#5B4A7A;--violetSoft:#EEEAF5;--serif:"Iowan Old Style",Palatino,Georgia,"Songti SC",serif;--mono:"Cascadia Mono",Consolas,"Microsoft YaHei",monospace;--ease:cubic-bezier(.16,1,.3,1)}
+@media(prefers-color-scheme:dark){:root{--bg:#141416;--surface:#1C1D20;--s2:#232428;--ink:#EDEBE6;--ink2:#B4B2AC;--ink3:#82807B;--line:#2E2F33;--accent:#8FBFB0;--soft:#1F2E2A;--amber:#D5A94E;--amberSoft:#2A2417;--violet:#A995C9;--violetSoft:#241F2E}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased}
+.wrap{max-width:860px;margin:0 auto;padding:52px 22px 84px}
+.crumb{font-size:12px;color:var(--ink3);margin-bottom:22px}
+.crumb a{color:var(--accent);text-decoration:none}
+.kicker{font-size:11px;letter-spacing:.22em;color:var(--accent);font-weight:600;margin:0 0 8px}
+h1.lead{font-family:var(--serif);font-size:29px;line-height:1.3;font-weight:600;margin:0 0 12px}
+.sub{color:var(--ink2);font-size:14px;margin:0 0 24px;line-height:1.8}
+.rule{height:1px;background:var(--line);margin:0 0 28px}
+.nav{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 15px;margin-bottom:26px;font-size:13.5px}
+.nav b{color:var(--ink3);font-weight:500;margin-right:6px}
+.nav a{display:inline-block;min-width:27px;text-align:center;padding:2px 6px;color:var(--accent);text-decoration:none;border-radius:5px;margin:2px 1px}
+.nav a:hover{background:var(--soft)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px 22px 17px;margin-bottom:17px}
+.head{display:flex;align-items:center;gap:10px;margin-bottom:13px;flex-wrap:wrap}
+.no{display:inline-flex;align-items:center;justify-content:center;width:27px;height:27px;border-radius:7px;background:var(--accent);color:var(--surface);font-size:13px;font-weight:600;flex:none;font-family:var(--mono)}
+@media(prefers-color-scheme:dark){.no{color:#141416}}
+h2{font-size:16.5px;font-weight:600;flex:1;margin:0;font-family:var(--serif)}
+.tag{font-size:11px;padding:2px 8px;border-radius:20px;flex:none}
+.tag.code{background:var(--soft);color:var(--accent)}
+.tag.fill{background:var(--amberSoft);color:var(--amber)}
+.tag.sel{background:var(--violetSoft);color:var(--violet)}
+pre.body{font-family:var(--mono);font-size:13px;line-height:1.7;white-space:pre-wrap;word-break:break-word;color:var(--ink2);margin:0}
+pre.body .h{display:block;font-weight:700;color:var(--accent);margin-top:12px;font-family:inherit}
+pre.body .h:first-child{margin-top:0}
+.tip{font-size:12.5px;color:var(--ink3);margin-top:28px;text-align:center;line-height:1.9}
+.back{display:inline-block;margin-top:8px;color:var(--accent);text-decoration:none;font-size:13px}
+</style>
+<link rel="stylesheet" href="../assets/account.css?v=20261221c">
+<link rel="stylesheet" href="../assets/mock-answer.css?v=20261221d">
+<link rel="stylesheet" href="../assets/ai-assistant.css?v=20261221b">
+</head>
+<body>
+<div class="gh-simplebar"><div class="gh-simplebar-in">
+  <a class="gh-back" href="https://gahaga.eu.cc/" title="返回 gahaga.eu.cc 首页">← 返回 gahaga.eu.cc</a>
+  <span class="gh-mid"><a href="../">课程精读</a> / C语言学习 / 模拟考五</span>
+  <span class="gh-account-slot" data-account-slot></span>
+</div></div>
+<div class="wrap">
+<div class="crumb"><a href="../">课程精读</a> / <a href="./">C语言学习</a> / 模拟考五</div>
+<p class="kicker">C LANGUAGE · MOCK EXAM</p>
+<h1 class="lead">模拟考五 · 17 题</h1>
+<p class="sub">2026-12-23 · 考前模拟（三）· 函数、结构体与综合</p>
+<div class="rule"></div>
+<div class="nav"><b>跳到题目</b><a href="#p1">1</a> <a href="#p2">2</a> <a href="#p3">3</a> <a href="#p4">4</a> <a href="#p5">5</a> <a href="#p6">6</a> <a href="#p7">7</a> <a href="#p8">8</a> <a href="#p9">9</a> <a href="#p10">10</a> <a href="#p11">11</a> <a href="#p12">12</a> <a href="#p13">13</a> <a href="#p14">14</a> <a href="#p15">15</a> <a href="#p16">16</a> <a href="#p17">17</a></div>
+<section class="card" id="p1">
+<div class="head"><span class="no">1</span><h2>分期还款（加强版）</h2><span class="tag code">编程</span></div>
+<pre class="body"><span class="h">描述</span>
+从银行贷款金额为d，准备每月还款额为p，月利率为r。请编写程序输入这三个数值，计算并输出多少个月能够还清贷款，输出时保留1位小数。
+如果无法还清，请输出“God”
+
+计算公式：  m = log( p / (p − d × r) ) / log(1 + r)
+
+<span class="h">输入格式</span>
+三个数，分别为货款金额、每月还款和月利率，以空格分隔，均为非负数，其中d，p，r&gt;=0
+
+<span class="h">输出格式</span>
+需要还款的月份
+
+<span class="h">输入样例</span>
+50 50 0.01
+
+<span class="h">输出样例</span>
+1.0</pre>
+</section>
+<section class="card" id="p2">
+<div class="head"><span class="no">2</span><h2>前一个和后一个字符</h2><span class="tag code">编程</span></div>
+<pre class="body"><span class="h">描述</span>
+编写程序，输入一个数字字符，输出其前一个和后一个的数字字符，如果输入的是0前一个输出“first”，9后一个则输出“last”，输入的不是数学字符，输出“error”
+
+<span class="h">输入格式</span>
+一个字符
+
+<span class="h">输出格式</span>
+输出结果
+
+<span class="h">输入样例</span>
+0
+
+<span class="h">输出样例</span>
+first 1</pre>
+</section>
+<section class="card" id="p3">
+<div class="head"><span class="no">3</span><h2>20秒后的时间</h2><span class="tag code">编程</span></div>
+<pre class="body"><span class="h">描述</span>
+编写程序，输入三个整数变量hour（小时）、minute（分钟）、second（秒）代表一个时间，
+输出该时间20秒以后的时间。
+<span class="h">输入格式</span>
+一行三个整数，分别代表小时、分钟、秒，中间使用冒号分隔
+<span class="h">输出格式</span>
+输出一个时间，数字间用冒号分隔
+小时、分钟、秒均占两个数字位，不足位用0补足
+<span class="h">输入样例</span>
+15:30:41
+<span class="h">输出样例</span>
+15:31:01</pre>
+</section>
+<section class="card" id="p4">
+<div class="head"><span class="no">4</span><h2>勾股数</h2><span class="tag code">编程</span></div>
+<pre class="body"><span class="h">描述</span>
+若三个正整数a、b、c，其中a&lt;=b&lt;=c，满足a^2+b^2=c^2，其中^表示上标，称这三个数为“勾股数”，例如：3、4、5是勾股数。编程输出不大于n的所有勾股数。
+<span class="h">输入格式</span>
+输入一个数(n&lt;=100)
+<span class="h">输出格式</span>
+输出所有勾股数，按第1个数字由小到大排列（若第1个数字相同，按第2个数字排）
+<span class="h">输入样例</span>
+16
+<span class="h">输出样例</span>
+3 4 5
+5 12 13
+6 8 10
+9 12 15</pre>
+</section>
+<section class="card" id="p5">
+<div class="head"><span class="no">5</span><h2>计算成绩平均分</h2><span class="tag code">编程</span></div>
+<pre class="body"><span class="h">描述</span>
+输入10个学生成绩（浮点数），要求计算并输出平均分（保留两位小数位）
+
+<span class="h">输入格式</span>
+10个成绩，以空格分隔
+
+<span class="h">输入样例</span>
+50 60 70 80 90 90 80 70 60 50
+
+<span class="h">输出样例</span>
+70.00</pre>
+</section>
+<section class="card" id="p6">
+<div class="head"><span class="no">6</span><h2>字母统计</h2><span class="tag code">编程</span></div>
+<pre class="body"><span class="h">描述</span>
+输入三行字符串（每行以换行回车为结束符），每行不超过80个字符。统计并输出其有多少个大写字母。
+<span class="h">输入格式</span>
+三行字符串
+<span class="h">输出格式</span>
+大写字母个数
+<span class="h">输入样例</span>
+A-1 123
+ABC abc
+G
+<span class="h">输出样例</span>
+5</pre>
+</section>
+<section class="card" id="p7">
+<div class="head"><span class="no">7</span><h2>ASCII码值之和的差</h2><span class="tag code">编程</span></div>
+<pre class="body"><span class="h">描述</span>
+输入两个字符串s1和s2(每个串占一行，以换行回车符结束)，计算两个字符串的所有字符的ASCII码值之和的差。
+<span class="h">输入格式</span>
+两行字符，每行字符不超过80个字符
+<span class="h">输出格式</span>
+ASCII码值之和的差
+<span class="h">输入样例</span>
+234
+123
+<span class="h">输出样例</span>
+3</pre>
+</section>
+<section class="card" id="p8">
+<div class="head"><span class="no">8</span><h2>大于平均分</h2><span class="tag code">编程</span></div>
+<pre class="body"><span class="h">描述</span>
+输入10个整数，计算它们的平均值，并统计有多少个数比平均值大。
+<span class="h">输入格式</span>
+10个整数
+<span class="h">输出格式</span>
+比平均值在的数的个数
+<span class="h">输入样例</span>
+0 1 2 3 4 5 6 7 8 9
+<span class="h">输出样例</span>
+5</pre>
+</section>
+<section class="card" id="p9">
+<div class="head"><span class="no">9</span><h2>输出不同的数</h2><span class="tag code">编程</span></div>
+<pre class="body"><span class="h">描述</span>
+输入10个整数，输出其中不同的数，即如果一个数出现了多次，只输出一次。
+<span class="h">输入格式</span>
+输入10个整数
+<span class="h">输出格式</span>
+依次输出不同的数字（一行一个，从上到下依次输出先出现的数）
+<span class="h">输入样例</span>
+1 2 1 3 3 2 4 5 5 9
+<span class="h">输出样例</span>
+1
+2
+3
+4
+5
+9</pre>
+</section>
+<section class="card" id="p10">
+<div class="head"><span class="no">10</span><h2>回文串</h2><span class="tag code">编程</span></div>
+<pre class="body"><span class="h">描述</span>
+读入一行字符串（不多于80个字符，以回车结束），判断该字符串是否为回文串（即从左向右拼写与从
+右向左拼写是一样的），是则输出Y，不是则输出N。
+<span class="h">输入格式</span>
+一行字符串
+<span class="h">输出格式</span>
+是则输出Y，不是则输出N
+<span class="h">输入样例</span>
+abba
+<span class="h">输出样例</span>
+Y
+<span class="h">提示</span>
+或
+input:
+abcba
+output:
+Y
+或
+input:
+abc
+output:
+N</pre>
+</section>
+<section class="card" id="p11">
+<div class="head"><span class="no">11</span><h2>破密</h2><span class="tag code">编程</span></div>
+<pre class="body"><span class="h">描述</span>
+有一行英文密码，友军急切地想知道原文是什么，现知道加密的方法如下：
+（1）第一个字符的密文与原文相同；
+（2）从第二个字符开始，每一个字符的密文的ASCII码等于上一个字符的（密文的ASCII码-32）+当前字符（原文ASCII-32）的和
+     再与96取模（即取余数）最后加上32
+现由键盘给出一行密文（最多不超过10000个字符），要求输出原文。
+<span class="h">输入格式</span>
+一段密文（以EOF结束）
+<span class="h">输出格式</span>
+明文
+<span class="h">输入样例</span>
+W&lt;(tXG5z&amp;m\K/
+<span class="h">输出样例</span>
+Welldone,good</pre>
+</section>
+<section class="card" id="p12">
+<div class="head"><span class="no">12</span><h2>求函数值</h2><span class="tag code">编程</span></div>
+<pre class="body"><span class="h">描述</span>
+输入x(x为整数)，求函数值
+
+函数定义如下：
+F(x)=x          	         x小于3
+F(x)=F(x/3)*2   	         x大于等于3且x为3的倍数
+F(x)=F((x-1)/3)+1   	x大于等于3且x除3余1
+F(x)=F((x-2)/3)+2   	x大于等于3且x除3余2
+<span class="h">输入格式</span>
+一个整数
+<span class="h">输出格式</span>
+结果
+<span class="h">输入样例</span>
+20
+<span class="h">输出样例</span>
+6</pre>
+</section>
+<section class="card" id="p13">
+<div class="head"><span class="no">13</span><h2>找出3个数中最大的数</h2><span class="tag code">编程</span></div>
+<pre class="body"><span class="h">描述</span>
+编写程序，由键盘输入3个整数，输出其中最大的数。
+<span class="h">输入格式</span>
+三个整数，空格分隔
+<span class="h">输出格式</span>
+最大的数
+<span class="h">输入样例</span>
+3 6 4
+<span class="h">输出样例</span>
+6</pre>
+</section>
+<section class="card" id="p14">
+<div class="head"><span class="no">14</span><h2>[填空题]删除空格</h2><span class="tag fill">填空</span></div>
+<pre class="body"><span class="h">描述</span>
+用指针方法解决，输入一个字符串，删除字符串中所有空格后，输出字符串
+
+#include &lt;stdio.h&gt;
+
+void removeSpace(char *s)
+{
+_______________________
+}
+
+int main()
+{
+    char s[81];
+    gets(s);
+    removeSpace(s);
+    printf(&quot;%s&quot;, s);
+    return 0;
+}
+<span class="h">输入格式</span>
+一行字符，以换行回车结束，最多不超过80个字符
+<span class="h">输出格式</span>
+删除所有空格后输出
+<span class="h">输入样例</span>
+abc    456
+<span class="h">输出样例</span>
+abc456</pre>
+</section>
+<section class="card" id="p15">
+<div class="head"><span class="no">15</span><h2>[填空题]数的交换</h2><span class="tag fill">填空</span></div>
+<pre class="body"><span class="h">描述</span>
+输入10个整数，把其中最小的数与第一个数交换，最大的数与最后一个数交换。使用3个函数解决问题：
+(1) 输入10个整数的函数
+(2) 进行交换处理的函数
+(3) 输出10个数的函数
+
+#include &lt;stdio.h&gt;
+
+void input(int a[])
+{
+    _______________________
+}
+
+void swap(int a[])
+{
+    _______________________
+}
+
+void display(int a[])
+{
+    int i;
+    for(i=0; i&lt;10; i++)
+        printf(&quot;%d\n&quot;, a[i]);
+}
+
+int main()
+{
+    int a[10];
+    input(a);
+    printf(&quot;input done\n&quot;);
+    swap(a);
+    printf(&quot;swap done\n&quot;);
+    display(a);
+    printf(&quot;display done\n&quot;);
+    return 0;
+}
+<span class="h">输入格式</span>
+输入10个整数
+<span class="h">输出格式</span>
+输出结果，一行一个数字
+<span class="h">输入样例</span>
+2 1 3 4 5 6 7 8 9 0
+<span class="h">输出样例</span>
+input done
+swap done
+0
+1
+3
+4
+5
+6
+7
+8
+2
+9
+display done</pre>
+</section>
+<section class="card" id="p16">
+<div class="head"><span class="no">16</span><h2>[填空题]链表的合并</h2><span class="tag fill">填空</span></div>
+<pre class="body"><span class="h">描述</span>
+下面程序创建两个链表，然后将第二个链表合并到第一个链表未尾，但合并部分的代码未完成，请你完成这部分代码。
+
+#include &quot;stdio.h&quot;
+#include &quot;malloc.h&quot;
+#define LEN sizeof(struct student)
+
+struct student
+{
+     long num;
+     int score;
+     struct student *next;
+};
+
+struct student *create(int n)
+{
+     struct student *head=NULL,*p1=NULL,*p2=NULL;
+     int i;
+     for(i=1;i&lt;=n;i++)
+     {  p1=(struct student *)malloc(LEN);
+        scanf(&quot;%ld&quot;,&amp;p1-&gt;num);
+        scanf(&quot;%d&quot;,&amp;p1-&gt;score);
+        p1-&gt;next=NULL;
+        if(i==1) head=p1;
+        else p2-&gt;next=p1;
+        p2=p1;
+      }
+      return(head);
+}
+
+struct student *merge(struct student *head, struct student *head2)
+{
+_______________________
+}
+
+void print(struct student *head)
+{
+    struct student *p;
+    p=head;
+    while(p!=NULL)
+    {
+        printf(&quot;%8ld%8d&quot;,p-&gt;num,p-&gt;score);
+        p=p-&gt;next;
+        printf(&quot;\n&quot;);
+    }
+}
+
+main()
+{
+    struct student *head, *head2;
+    int n;
+    long del_num;
+    scanf(&quot;%d&quot;,&amp;n);
+    head=create(n);
+    print(head);
+    scanf(&quot;%d&quot;,&amp;n);
+    head2=create(n);
+    print(head2);
+    head = merge(head, head2);
+    print(head);
+}
+<span class="h">输入样例</span>
+2			（the 1st linked list, 2 students）
+1			（code of no.1 studentof the 1st linked list）
+98			（score of no.1 student of the 1st linked list）
+7			（code of no.2 student of the 1st linked list）
+99			（score of no.2 student of the 1st linked list）
+1			（the 2nd linked list, 1 student）
+5			（code of no.1 student of the 2nd linked list）
+87			（score of no.1 student of the 2nd linked list）
+<span class="h">输出样例</span>
+1      98
+7      99
+5      87
+1      98
+7      99
+5      87</pre>
+</section>
+<section class="card" id="p17">
+<div class="head"><span class="no">17</span><h2>[填空题]链表的倒序</h2><span class="tag fill">填空</span></div>
+<pre class="body"><span class="h">描述</span>
+下面程序，先创建一个链表，然后调用reverse函数，将链表中各结点变为倒序排列。请完成reverse函数，
+
+#include "stdio.h"
+#include "malloc.h"
+#define LEN sizeof(struct student)
+
+struct student
+{
+     long num;
+     int score;
+     struct student *next;
+};
+
+struct student *create(int n)
+{
+     struct student *head=NULL,*p1=NULL,*p2=NULL;
+     int i;
+     for(i=1;i&lt;=n;i++)
+     {  p1=(struct student *)malloc(LEN);
+        scanf("%ld",&amp;p1-&gt;num);
+        scanf("%d",&amp;p1-&gt;score);
+        p1-&gt;next=NULL;
+        if(i==1) head=p1;
+        else p2-&gt;next=p1;
+        p2=p1;
+      }
+      return(head);
+}
+
+void print(struct student *head)
+{
+    struct student *p;
+    p=head;
+    while(p!=NULL)
+    {
+        printf("%8ld%8d",p-&gt;num,p-&gt;score);
+        p=p-&gt;next;
+        printf("\n");
+    }
+}
+
+struct student *reverse(struct student *head)
+{
+_______________________
+}
+
+main()
+{
+    struct student *head,*stu;
+    int n;
+    scanf("%d",&amp;n);
+    head=create(n);
+    print(head);
+    head=reverse(head);
+    print(head);
+}
+<span class="h">输入样例</span>
+3			（3 students）
+1			（code of no.1 student）
+98			（score of no.1 student）
+4			（code of no.2 student）
+99			（score of no.2 student）
+5			（code of no.3 student）
+87			（score of no.3 student）
+<span class="h">输出样例</span>
+1      98
+       4      99
+       5      87
+       5      87
+       4      99
+       1      98</pre>
+</section>
+<div class="tip">题面来自课程 OJ 与教材习题整理，按期末考察范围组合，供课后自测。真题以 OJ / 考场为准。</div>
+<a class="back" href="./">← 返回 C语言学习专栏</a>
+</div>
+<script src="../assets/ai-assistant.js?v=20261221b" defer></script>
+<script src="../review/assets/ai-grade.js?v=20261221d"></script>
+<script src="../assets/mock-answer.js?v=20261221d"></script>
+<script src="../assets/account.js?v=20261221e"></script>
+<script src="/assets/guard-back.js?v=20261222b" defer></script>
+</body>
+</html>

@@ -7,7 +7,10 @@
   var wrap = document.querySelector('.wrap');
   if (!wrap || document.getElementById('mockAnswerBar')) return;
 
-  var TITLES = { mock1: '模拟考一（考试 2043 · 17 题）', mock2: '模拟考二（考试 2044 · 17 题）' };
+  var TITLES = { mock1: '模拟考一（考试 2043 · 17 题）', mock2: '模拟考二（考试 2044 · 17 题）',
+    mock3: '模拟考三（考前模拟 · 基础与循环 · 17 题）',
+    mock4: '模拟考四（考前模拟 · 数组与矩阵 · 17 题）',
+    mock5: '模拟考五（考前模拟 · 函数与综合 · 17 题）' };
   var TITLE = TITLES[KEY] || ('C语言模拟考 · ' + KEY);
   var STORE = 'review:mock:v2:' + KEY;
   var CODE_RE = /\.(c|h|cc|cpp|cxx|txt)$/i;

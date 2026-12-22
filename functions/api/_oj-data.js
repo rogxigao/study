@@ -313,5 +313,239 @@ export const OJ_DATA = {
       { input: "1101051949123100\n", expected: "ERROR\n" },
       { input: "110105194912310021\n", expected: "ERROR\n" },
     ]
+  },
+  "mock3:1": {
+    title: "求圆面积",
+    note: "π 取 3.14159，面积 = 3.14159 * r * r，用 %.2f 输出保留两位小数。",
+    solution: "#include <stdio.h>\n#define PI 3.14159\nint main(void){\n    double r;\n    if(scanf(\"%lf\",&r)!=1) return 1;\n    printf(\"%.2f\\n\", PI*r*r);\n    return 0;\n}\n",
+    tests: [
+      { input: "65.2\n", expected: "13355.02\n" },
+      { input: "1\n", expected: "3.14\n" },
+      { input: "2.5\n", expected: "19.63\n" },
+      { input: "0\n", expected: "0.00\n" },
+      { input: "10\n", expected: "314.16\n" }
+    ]
+  },
+  "mock3:2": {
+    title: "计算摄氏温度值",
+    note: "摄氏 = 5.0/9.0*(华氏-32)，%.2f 保留两位小数，注意用浮点除法 5.0/9.0。",
+    solution: "#include <stdio.h>\nint main(void){\n    double f;\n    if(scanf(\"%lf\",&f)!=1) return 1;\n    printf(\"%.2f\\n\", 5.0/9.0*(f-32));\n    return 0;\n}\n",
+    tests: [
+      { input: "100\n", expected: "37.78\n" },
+      { input: "32\n", expected: "0.00\n" },
+      { input: "212\n", expected: "100.00\n" },
+      { input: "0\n", expected: "-17.78\n" },
+      { input: "-40\n", expected: "-40.00\n" }
+    ]
+  },
+  "mock3:3": {
+    title: "数的排序",
+    note: "输入逗号分隔的三个整数，scanf 格式串写 \"%d,%d,%d\"，排序后仍用逗号分隔输出。",
+    solution: "#include <stdio.h>\nint main(void){\n    int a,b,c,t;\n    if(scanf(\"%d,%d,%d\",&a,&b,&c)!=3) return 1;\n    if(a>b){t=a;a=b;b=t;}\n    if(a>c){t=a;a=c;c=t;}\n    if(b>c){t=b;b=c;c=t;}\n    printf(\"%d,%d,%d\\n\",a,b,c);\n    return 0;\n}\n",
+    tests: [
+      { input: "65,45,90\n", expected: "45,65,90\n" },
+      { input: "3,2,1\n", expected: "1,2,3\n" },
+      { input: "1,1,1\n", expected: "1,1,1\n" },
+      { input: "5,9,7\n", expected: "5,7,9\n" },
+      { input: "-3,0,-8\n", expected: "-8,-3,0\n" }
+    ]
+  },
+  "mock3:7": {
+    title: "数的整除",
+    note: "循环读 5 个整数，逐个判断能否被 27 整除，能输出 YES 否则 NO，一行一个。",
+    solution: "#include <stdio.h>\nint main(void){\n    int i,x;\n    for(i=0;i<5;i++){\n        if(scanf(\"%d\",&x)!=1) return 1;\n        if(x%27==0) printf(\"YES\\n\");\n        else printf(\"NO\\n\");\n    }\n    return 0;\n}\n",
+    tests: [
+      { input: "8 27 17577 325 54\n", expected: "NO\nYES\nYES\nNO\nYES\n" },
+      { input: "0 27 54 -27 100\n", expected: "YES\nYES\nYES\nYES\nNO\n" }
+    ]
+  },
+  "mock3:8": {
+    title: "计算阶乘",
+    note: "n<12，用 long long 累乘 1..n 输出 n!。",
+    solution: "#include <stdio.h>\nint main(void){\n    int n,i; long long f=1;\n    if(scanf(\"%d\",&n)!=1) return 1;\n    for(i=1;i<=n;i++) f*=i;\n    printf(\"%lld\\n\",f);\n    return 0;\n}\n",
+    tests: [
+      { input: "3\n", expected: "6\n" },
+      { input: "1\n", expected: "1\n" },
+      { input: "5\n", expected: "120\n" },
+      { input: "10\n", expected: "3628800\n" },
+      { input: "11\n", expected: "39916800\n" }
+    ]
+  },
+  "mock3:12": {
+    title: "计算数列和",
+    note: "数列 2/1, 3/2, 5/3, 8/5, 13/8, 21/13 ... 分子分母按斐波那契推进；用 double 累加前 n 项，%.4f 输出。",
+    solution: "#include <stdio.h>\nint main(void){\n    int n,i;\n    double a=2,b=1,sum=0,t;\n    if(scanf(\"%d\",&n)!=1) return 1;\n    for(i=1;i<=n;i++){\n        sum += a/b;\n        t = a; a = a + b; b = t;\n    }\n    printf(\"%.4f\\n\",sum);\n    return 0;\n}\n",
+    tests: [
+      { input: "20\n", expected: "32.6603\n" },
+      { input: "1\n", expected: "2.0000\n" },
+      { input: "2\n", expected: "3.5000\n" },
+      { input: "6\n", expected: "10.0071\n" },
+      { input: "10\n", expected: "16.4799\n" }
+    ]
+  },
+  "mock3:13": {
+    title: "百万富翁",
+    note: "每天给 m 元(m*100 分)，对方第 i 天要 2^(i-1) 分；累计付出 m*100*i 分、累计收到 (2^i -1) 分，求第一次收>付的天数 i。",
+    solution: "#include <stdio.h>\nint main(void){\n    double m;\n    int i;\n    long long pay=0, get=0, pw=1;\n    if(scanf(\"%lf\",&m)!=1) return 1;\n    for(i=1;i<=30;i++){\n        pay += (long long)(m*100);\n        get += pw;\n        if(get > pay){ printf(\"%d\\n\", i); return 0; }\n        pw *= 2;\n    }\n    return 0;\n}\n",
+    tests: [
+      { input: "100\n", expected: "18\n" },
+      { input: "10\n", expected: "14\n" },
+      { input: "1\n", expected: "10\n" },
+      { input: "1000\n", expected: "22\n" }
+    ]
+  },
+  "mock4:2": {
+    title: "打印菱形图案",
+    note: "输入 n(n<30)，输出 2*n+1 行居中星号菱形，右边不留多余空格。",
+    solution: "#include <stdio.h>\nint main(void){\n    int n,i,j,k;\n    if(scanf(\"%d\",&n)!=1) return 1;\n    for(i=1;i<=2*n+1;i++){\n        int row = (i<=n+1)? i : (2*n+2-i);\n        int spaces = n + 1 - row;\n        int stars = 2*row - 1;\n        for(j=0;j<spaces;j++) putchar(' ');\n        for(k=0;k<stars;k++) putchar('*');\n        putchar('\\n');\n    }\n    return 0;\n}\n",
+    tests: [
+      { input: "2\n", expected: "  *\n ***\n*****\n ***\n  *\n" },
+      { input: "1\n", expected: " *\n***\n *\n" },
+      { input: "3\n", expected: "   *\n  ***\n *****\n*******\n *****\n  ***\n   *\n" }
+    ]
+  },
+  "mock4:6": {
+    title: "自由落体",
+    note: "第 1 次落地共 100 米、弹起 50 米；第 n 次落地时总路程与第 n 次弹起高度均以 %.3f 输出，空格分隔。",
+    solution: "#include <stdio.h>\nint main(void){\n    int n,i;\n    double h=100.0, sum=0.0;\n    if(scanf(\"%d\",&n)!=1) return 1;\n    for(i=1;i<=n;i++){\n        sum += h;          /* 本次下落 */\n        h /= 2;            /* 弹起高度 */\n        if(i<n) sum += h;  /* 再次下落 */\n    }\n    printf(\"%.3f %.3f\\n\", sum, h);\n    return 0;\n}\n",
+    tests: [
+      { input: "1\n", expected: "100.000 50.000\n" },
+      { input: "2\n", expected: "200.000 25.000\n" },
+      { input: "3\n", expected: "250.000 12.500\n" },
+      { input: "5\n", expected: "287.500 3.125\n" }
+    ]
+  },
+  "mock4:7": {
+    title: "找满足要求的数字",
+    note: "遍历 1..9999，筛选能被 7 整除且至少有一位数字是 5 的数，一行一个。",
+    solution: "#include <stdio.h>\nint has5(int x){\n    while(x>0){ if(x%10==5) return 1; x/=10; }\n    return 0;\n}\nint main(void){\n    int i;\n    for(i=1;i<=9999;i++)\n        if(i%7==0 && has5(i)) printf(\"%d\\n\", i);\n    return 0;\n}\n",
+    tests: [
+      { input: "", expected: "35\n56\n105\n154\n175\n245\n252\n259\n315\n350\n357\n385\n455\n504\n511\n518\n525\n532\n539\n546\n553\n560\n567\n574\n581\n588\n595\n651\n658\n665\n735\n756\n805\n854\n875\n945\n952\n959\n1015\n1050\n1057\n1085\n1155\n1225\n1253\n1295\n1351\n1358\n1365\n1435\n1456\n1505\n1512\n1519\n1526\n1533\n1540\n1547\n1554\n1561\n1568\n1575\n1582\n1589\n1596\n1645\n1652\n1659\n1715\n1750\n1757\n1785\n1855\n1925\n1953\n1995\n2051\n2058\n2065\n2135\n2156\n2205\n2254\n2275\n2345\n2352\n2359\n2415\n2450\n2457\n2485\n2506\n2513\n2520\n2527\n2534\n2541\n2548\n2555\n2562\n2569\n2576\n2583\n2590\n2597\n2625\n2653\n2695\n2751\n2758\n2765\n2835\n2856\n2905\n2954\n2975\n3045\n3052\n3059\n3115\n3150\n3157\n3185\n3255\n3325\n3353\n3395\n3451\n3458\n3465\n3500\n3507\n3514\n3521\n3528\n3535\n3542\n3549\n3556\n3563\n3570\n3577\n3584\n3591\n3598\n3605\n3654\n3675\n3745\n3752\n3759\n3815\n3850\n3857\n3885\n3955\n4025\n4053\n4095\n4151\n4158\n4165\n4235\n4256\n4305\n4354\n4375\n4445\n4452\n4459\n4501\n4508\n4515\n4522\n4529\n4536\n4543\n4550\n4557\n4564\n4571\n4578\n4585\n4592\n4599\n4655\n4725\n4753\n4795\n4851\n4858\n4865\n4935\n4956\n5005\n5012\n5019\n5026\n5033\n5040\n5047\n5054\n5061\n5068\n5075\n5082\n5089\n5096\n5103\n5110\n5117\n5124\n5131\n5138\n5145\n5152\n5159\n5166\n5173\n5180\n5187\n5194\n5201\n5208\n5215\n5222\n5229\n5236\n5243\n5250\n5257\n5264\n5271\n5278\n5285\n5292\n5299\n5306\n5313\n5320\n5327\n5334\n5341\n5348\n5355\n5362\n5369\n5376\n5383\n5390\n5397\n5404\n5411\n5418\n5425\n5432\n5439\n5446\n5453\n5460\n5467\n5474\n5481\n5488\n5495\n5502\n5509\n5516\n5523\n5530\n5537\n5544\n5551\n5558\n5565\n5572\n5579\n5586\n5593\n5600\n5607\n5614\n5621\n5628\n5635\n5642\n5649\n5656\n5663\n5670\n5677\n5684\n5691\n5698\n5705\n5712\n5719\n5726\n5733\n5740\n5747\n5754\n5761\n5768\n5775\n5782\n5789\n5796\n5803\n5810\n5817\n5824\n5831\n5838\n5845\n5852\n5859\n5866\n5873\n5880\n5887\n5894\n5901\n5908\n5915\n5922\n5929\n5936\n5943\n5950\n5957\n5964\n5971\n5978\n5985\n5992\n5999\n6055\n6125\n6153\n6195\n6251\n6258\n6265\n6335\n6356\n6405\n6454\n6475\n6503\n6510\n6517\n6524\n6531\n6538\n6545\n6552\n6559\n6566\n6573\n6580\n6587\n6594\n6615\n6650\n6657\n6685\n6755\n6825\n6853\n6895\n6951\n6958\n6965\n7035\n7056\n7105\n7154\n7175\n7245\n7252\n7259\n7315\n7350\n7357\n7385\n7455\n7504\n7511\n7518\n7525\n7532\n7539\n7546\n7553\n7560\n7567\n7574\n7581\n7588\n7595\n7651\n7658\n7665\n7735\n7756\n7805\n7854\n7875\n7945\n7952\n7959\n8015\n8050\n8057\n8085\n8155\n8225\n8253\n8295\n8351\n8358\n8365\n8435\n8456\n8505\n8512\n8519\n8526\n8533\n8540\n8547\n8554\n8561\n8568\n8575\n8582\n8589\n8596\n8645\n8652\n8659\n8715\n8750\n8757\n8785\n8855\n8925\n8953\n8995\n9051\n9058\n9065\n9135\n9156\n9205\n9254\n9275\n9345\n9352\n9359\n9415\n9450\n9457\n9485\n9506\n9513\n9520\n9527\n9534\n9541\n9548\n9555\n9562\n9569\n9576\n9583\n9590\n9597\n9625\n9653\n9695\n9751\n9758\n9765\n9835\n9856\n9905\n9954\n9975\n" }
+    ]
+  },
+  "mock4:8": {
+    title: "数组倒序",
+    note: "读入 10 个整数存入数组，从下标 9 到 0 倒序输出，一行一个。",
+    solution: "#include <stdio.h>\nint main(void){\n    int a[10],i;\n    for(i=0;i<10;i++) if(scanf(\"%d\",&a[i])!=1) return 1;\n    for(i=9;i>=0;i--) printf(\"%d\\n\",a[i]);\n    return 0;\n}\n",
+    tests: [
+      { input: "70\n5\n14\n20\n19\n2\n99\n67\n13\n66\n", expected: "66\n13\n67\n99\n2\n19\n20\n14\n5\n70\n" },
+      { input: "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n", expected: "10\n9\n8\n7\n6\n5\n4\n3\n2\n1\n" }
+    ]
+  },
+  "mock4:10": {
+    title: "调整数字",
+    note: "按官方样例：先输出所有负数(保序)，再输出 0，最后输出所有正数(保序)，空格分隔。",
+    solution: "#include <stdio.h>\nint main(void){\n    int n,a[20],i,first=1;\n    if(scanf(\"%d\",&n)!=1) return 1;\n    for(i=0;i<n;i++) scanf(\"%d\",&a[i]);\n    for(i=0;i<n;i++){\n        if(a[i]<0){ if(!first) putchar(' '); printf(\"%d\",a[i]); first=0; }\n    }\n    for(i=0;i<n;i++){\n        if(a[i]==0){ if(!first) putchar(' '); printf(\"%d\",a[i]); first=0; }\n    }\n    for(i=0;i<n;i++){\n        if(a[i]>0){ if(!first) putchar(' '); printf(\"%d\",a[i]); first=0; }\n    }\n    putchar('\\n');\n    return 0;\n}\n",
+    tests: [
+      { input: "7\n1 0 5 -2 0 -3 3\n", expected: "-2 -3 0 0 1 5 3\n" }
+    ]
+  },
+  "mock5:6": {
+    title: "字母统计",
+    note: "读三行字符串，逐字符统计大写字母(A~Z)个数。",
+    solution: "#include <stdio.h>\nint main(void){\n    char s[100]; int i,line,cnt=0;\n    for(line=0;line<3;line++){\n        if(!fgets(s,sizeof(s),stdin)) break;\n        for(i=0;s[i];i++) if(s[i]>='A'&&s[i]<='Z') cnt++;\n    }\n    printf(\"%d\\n\",cnt);\n    return 0;\n}\n",
+    tests: [
+      { input: "A-1 123\nABC abc\nG\n", expected: "5\n" },
+      { input: "abc\ndef\nghi\n", expected: "0\n" },
+      { input: "HELLO\nWorld\n123\n", expected: "6\n" }
+    ]
+  },
+  "mock5:7": {
+    title: "ASCII码值之和的差",
+    note: "读两行字符串，分别累加各行字符的 ASCII 码值，输出两者之差(第一行减第二行)。",
+    solution: "#include <stdio.h>\nint sumline(char *s){\n    int t=0,i;\n    for(i=0;s[i]&&s[i]!='\\n'&&s[i]!='\\r';i++) t+=s[i];\n    return t;\n}\nint main(void){\n    char s1[100],s2[100];\n    if(!fgets(s1,sizeof(s1),stdin)) return 1;\n    if(!fgets(s2,sizeof(s2),stdin)) return 1;\n    printf(\"%d\\n\", sumline(s1)-sumline(s2));\n    return 0;\n}\n",
+    tests: [
+      { input: "234\n123\n", expected: "3\n" },
+      { input: "abc\nABC\n", expected: "96\n" },
+      { input: "a\na\n", expected: "0\n" }
+    ]
+  },
+  "mock5:8": {
+    title: "大于平均分",
+    note: "读 10 个整数，求平均值后统计比平均值大的数的个数。",
+    solution: "#include <stdio.h>\nint main(void){\n    int a[10],i,cnt=0; double sum=0,avg;\n    for(i=0;i<10;i++){ if(scanf(\"%d\",&a[i])!=1) return 1; sum+=a[i]; }\n    avg=sum/10;\n    for(i=0;i<10;i++) if(a[i]>avg) cnt++;\n    printf(\"%d\\n\",cnt);\n    return 0;\n}\n",
+    tests: [
+      { input: "0 1 2 3 4 5 6 7 8 9\n", expected: "5\n" },
+      { input: "5 5 5 5 5 5 5 5 5 5\n", expected: "0\n" },
+      { input: "1 1 1 1 1 1 1 1 1 100\n", expected: "1\n" }
+    ]
+  },
+  "mock5:9": {
+    title: "输出不同的数",
+    note: "读 10 个整数，按首次出现顺序输出不重复的数，一行一个。",
+    solution: "#include <stdio.h>\nint main(void){\n    int a[10],i,j,dup;\n    for(i=0;i<10;i++) if(scanf(\"%d\",&a[i])!=1) return 1;\n    for(i=0;i<10;i++){\n        dup=0;\n        for(j=0;j<i;j++) if(a[j]==a[i]){dup=1;break;}\n        if(!dup) printf(\"%d\\n\",a[i]);\n    }\n    return 0;\n}\n",
+    tests: [
+      { input: "1 2 1 3 3 2 4 5 5 9\n", expected: "1\n2\n3\n4\n5\n9\n" },
+      { input: "7 7 7 7 7 7 7 7 7 7\n", expected: "7\n" },
+      { input: "9 8 7 6 5 4 3 2 1 0\n", expected: "9\n8\n7\n6\n5\n4\n3\n2\n1\n0\n" }
+    ]
+  },
+  "mock5:10": {
+    title: "回文串",
+    note: "读入一行字符串(<=80)，去掉末尾换行后双指针比较首尾字符，回文输出 Y 否则 N。",
+    solution: "#include <stdio.h>\n#include <string.h>\nint main(void){\n    char s[100]; int i,n,ok=1;\n    if(!fgets(s,sizeof(s),stdin)) return 1;\n    n=(int)strlen(s);\n    while(n>0 && (s[n-1]=='\\n'||s[n-1]=='\\r')) s[--n]='\\0';\n    for(i=0;i<n/2;i++) if(s[i]!=s[n-1-i]){ok=0;break;}\n    printf(\"%c\\n\", ok?'Y':'N');\n    return 0;\n}\n",
+    tests: [
+      { input: "abba\n", expected: "Y\n" },
+      { input: "abcba\n", expected: "Y\n" },
+      { input: "abc\n", expected: "N\n" },
+      { input: "a\n", expected: "Y\n" }
+    ]
+  },
+  "mock5:11": {
+    title: "破密",
+    note: "首字符明文=密文；从第二个起 明文 = ((密文-32)-(上一密文-32)+96)%96+32。读到 EOF 结束。",
+    solution: "#include <stdio.h>\nint main(void){\n    int c, prev, first=1;\n    while((c=getchar())!=EOF){\n        if(c=='\\n'||c=='\\r'){ putchar(c); continue; }\n        if(first){ prev=c; putchar(c); first=0; }\n        else{\n            int p = ((c-32)-(prev-32)+96)%96 + 32;\n            putchar(p);\n            prev=c;\n        }\n    }\n    return 0;\n}\n",
+    tests: [
+      { input: "W<(tXG5z&m\\K/\n", expected: "Welldone,good\n" }
+    ]
+  },
+  "mock5:12": {
+    title: "求函数值",
+    note: "按题给分段递归：x<3 返回 x；否则按 x%3 分别递归 F(x/3)*2、F((x-1)/3)+1、F((x-2)/3)+2。",
+    solution: "#include <stdio.h>\nint F(int x){\n    if(x<3) return x;\n    if(x%3==0) return F(x/3)*2;\n    if(x%3==1) return F((x-1)/3)+1;\n    return F((x-2)/3)+2;\n}\nint main(void){\n    int x;\n    if(scanf(\"%d\",&x)!=1) return 1;\n    printf(\"%d\\n\", F(x));\n    return 0;\n}\n",
+    tests: [
+      { input: "20\n", expected: "6\n" },
+      { input: "0\n", expected: "0\n" },
+      { input: "2\n", expected: "2\n" },
+      { input: "3\n", expected: "2\n" },
+      { input: "10\n", expected: "3\n" },
+      { input: "100\n", expected: "9\n" }
+    ]
+  },
+  "mock5:13": {
+    title: "找出3个数中最大的数",
+    note: "读三个整数，输出最大值。",
+    solution: "#include <stdio.h>\nint main(void){\n    int a,b,c,m;\n    if(scanf(\"%d%d%d\",&a,&b,&c)!=3) return 1;\n    m = a>b?a:b;\n    m = m>c?m:c;\n    printf(\"%d\\n\",m);\n    return 0;\n}\n",
+    tests: [
+      { input: "3 6 4\n", expected: "6\n" },
+      { input: "-1 -2 -3\n", expected: "-1\n" },
+      { input: "5 5 5\n", expected: "5\n" },
+      { input: "10 20 7\n", expected: "20\n" }
+    ]
   }
 };
+
+/* 三套考前模拟卷：复用已有判题数据的题 */
+OJ_DATA["mock3:4"] = OJ_DATA["mock1:3"];
+OJ_DATA["mock3:5"] = OJ_DATA["mock1:1"];
+OJ_DATA["mock3:6"] = OJ_DATA["mock2:1"];
+OJ_DATA["mock3:9"] = OJ_DATA["mock2:4"];
+OJ_DATA["mock3:10"] = OJ_DATA["mock1:5"];
+OJ_DATA["mock3:11"] = OJ_DATA["mock1:4"];
+OJ_DATA["mock3:14"] = OJ_DATA["mock2:10"];
+OJ_DATA["mock3:15"] = OJ_DATA["mock1:11"];
+OJ_DATA["mock3:16"] = OJ_DATA["mock1:2"];
+OJ_DATA["mock3:17"] = OJ_DATA["mock1:6"];
+OJ_DATA["mock4:1"] = OJ_DATA["mock1:7"];
+OJ_DATA["mock4:3"] = OJ_DATA["mock1:11"];
+OJ_DATA["mock4:4"] = OJ_DATA["mock2:8"];
+OJ_DATA["mock4:5"] = OJ_DATA["mock1:12"];
+OJ_DATA["mock4:9"] = OJ_DATA["mock2:12"];
+OJ_DATA["mock4:11"] = OJ_DATA["mock1:10"];
+OJ_DATA["mock4:12"] = OJ_DATA["mock1:8"];
+OJ_DATA["mock4:13"] = OJ_DATA["mock2:9"];
+OJ_DATA["mock5:1"] = OJ_DATA["mock2:7"];
+OJ_DATA["mock5:2"] = OJ_DATA["mock2:5"];
+OJ_DATA["mock5:3"] = OJ_DATA["mock1:6"];
+OJ_DATA["mock5:4"] = OJ_DATA["mock1:12"];
+OJ_DATA["mock5:5"] = OJ_DATA["mock2:4"];
