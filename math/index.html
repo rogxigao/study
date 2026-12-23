@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#24483e">
 <link rel="stylesheet" href="assets/vendor/katex/katex.min.css">
 <link rel="stylesheet" href="assets/css/style.css?v=20261211a">
-<link rel="stylesheet" href="../assets/account.css?v=20261221c">
+<link rel="stylesheet" href="../assets/account.css?v=20261223a">
 <link rel="stylesheet" href="../assets/ai-assistant.css?v=20261221b">
 <script id="gahaga-sync">
 /* gahaga 进度同步 v2（邮箱账号）— 注入到课程页 <head> 末尾，占位符 math / gsmd-progress-v1 由 tools/inject-sync.js 替换 */
@@ -319,22 +319,54 @@
   }
 
   /* ---------- 面板 ---------- */
-  var mode = 'login';   // login | register
+  var mode = 'login';   // login | register | reset
+  var codeLeft = 0, codeTimer = 0;
 
   function el(tag) { return document.createElement(tag); }
 
   function setMsg(t, ok) { var m = document.getElementById('gs-msg'); if (m) { m.textContent = t || ''; m.className = 'gh-acc-msg' + (ok ? ' ok' : ''); } }
 
+  function resetCodeCountdown() {
+    clearInterval(codeTimer); codeLeft = 0;
+    var s = document.getElementById('gs-send');
+    if (s) { s.disabled = false; s.textContent = '获取验证码'; }
+  }
+  function startCodeCountdown() {
+    clearInterval(codeTimer); codeLeft = 60;
+    var s = document.getElementById('gs-send');
+    s.disabled = true; s.textContent = codeLeft + 's 后重发';
+    codeTimer = setInterval(function () {
+      codeLeft--;
+      if (codeLeft <= 0) { resetCodeCountdown(); return; }
+      s.textContent = codeLeft + 's 后重发';
+    }, 1000);
+  }
   function applyMode() {
     var isLogin = mode === 'login';
+    var isReset = mode === 'reset';
     var sw = document.getElementById('gs-switch');
     if (sw) sw.textContent = isLogin ? '没有账号？注册' : '已有账号？去登录';
+    var fg = document.getElementById('gs-forgot');
+    if (fg) fg.hidden = !isLogin;
     var pri = document.getElementById('gs-primary');
-    if (pri) pri.textContent = isLogin ? '登录' : '注册并登录';
+    if (pri) pri.textContent = isLogin ? '登录' : (isReset ? '重设密码并登录' : '注册并登录');
     var title = document.getElementById('gs-title');
-    if (title) title.textContent = isLogin ? '邮箱登录' : '注册新账号';
+    if (title) title.textContent = isLogin ? '邮箱登录' : (isReset ? '重设密码' : '注册新账号');
+    var sub = document.getElementById('gs-sub');
+    if (sub) sub.textContent = isLogin
+      ? '用邮箱注册 / 登录：注册需邮箱验证码，登录后跨设备同步本页进度并使用 AI 小助手；两站账号互通，但需各登一次。'
+      : (isReset ? '输入已注册邮箱，获取验证码后设置新密码，重设成功即登录。'
+        : '填写邮箱与密码（至少 8 位），先获取邮箱验证码再完成注册；注册成功即登录。');
     var pass = document.getElementById('gs-pass');
-    if (pass) pass.setAttribute('autocomplete', isLogin ? 'current-password' : 'new-password');
+    if (pass) {
+      pass.setAttribute('autocomplete', isLogin ? 'current-password' : 'new-password');
+      pass.placeholder = isLogin ? '密码（至少 8 位）' : '设置密码（至少 8 位）';
+    }
+    var row = document.getElementById('gs-code-row');
+    if (row) row.hidden = isLogin;
+    var code = document.getElementById('gs-code');
+    if (code) code.value = '';
+    resetCodeCountdown();
   }
 
   function handleAuthResult(r) {
@@ -354,11 +386,15 @@
         '<button type="button" class="gh-acc-close" id="gs-close" aria-label="关闭">✕</button>' +
         '<div class="guest-only">' +
           '<h4 id="gs-title">邮箱登录</h4>' +
-          '<p class="sub">用邮箱注册 / 登录：注册不需要验证码，登录后跨设备同步本页进度并使用 AI 小助手；两站账号互通，但需各登一次。</p>' +
+          '<p class="sub" id="gs-sub">用邮箱注册 / 登录：注册需邮箱验证码，登录后跨设备同步本页进度并使用 AI 小助手；两站账号互通，但需各登一次。</p>' +
           '<input id="gs-email" type="email" placeholder="邮箱" autocomplete="username" inputmode="email" spellcheck="false">' +
           '<input id="gs-pass" type="password" placeholder="密码（至少 8 位）" autocomplete="current-password">' +
+          '<div class="gh-acc-row" id="gs-code-row" hidden>' +
+            '<input id="gs-code" type="text" inputmode="numeric" maxlength="6" placeholder="6 位邮箱验证码" autocomplete="one-time-code">' +
+            '<button type="button" id="gs-send">获取验证码</button>' +
+          '</div>' +
           '<button type="button" class="pri" id="gs-primary">登录</button>' +
-          '<div class="gh-acc-links"><a id="gs-switch">没有账号？注册</a></div>' +
+          '<div class="gh-acc-links"><a id="gs-switch">没有账号？注册</a><a id="gs-forgot" hidden>忘记密码？</a></div>' +
           '<p id="gs-msg"></p>' +
         '</div>' +
         '<div class="user-only">' +
@@ -390,6 +426,7 @@
     }
     function closePanel() {
       panel.hidden = true; mask.hidden = true; document.body.classList.remove('gh-acc-open');
+      resetCodeCountdown();
     }
     window.__gsyncClose = closePanel;
 
@@ -401,21 +438,54 @@
     mask.addEventListener('click', closePanel);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) closePanel(); });
 
+    function getValidEmail() {
+      var email = document.getElementById('gs-email').value.trim().toLowerCase();
+      if (!email) { setMsg('先填邮箱'); return ''; }
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { setMsg('邮箱格式不对'); return ''; }
+      return email;
+    }
     document.getElementById('gs-switch').onclick = function () {
       mode = mode === 'login' ? 'register' : 'login';
-      setMsg('');
-      applyMode();
+      setMsg(''); applyMode();
+    };
+    document.getElementById('gs-forgot').onclick = function () {
+      mode = 'reset'; setMsg(''); applyMode();
+      try { document.getElementById('gs-email').focus(); } catch (e) {}
+    };
+    document.getElementById('gs-send').onclick = function () {
+      if (codeLeft > 0) return;
+      var email = getValidEmail();
+      if (!email) return;
+      var btn = this; btn.disabled = true; btn.textContent = '发送中…';
+      setMsg('', true);
+      authPost('send', { email: email, purpose: mode === 'reset' ? 'reset' : 'register' }).then(function (r) {
+        if (r.ok) {
+          startCodeCountdown();
+          setMsg(r.j.message || '验证码已发送，10 分钟内有效（含垃圾邮件）', true);
+          try { document.getElementById('gs-code').focus(); } catch (e) {}
+        } else { btn.disabled = false; btn.textContent = '获取验证码'; setMsg(r.j.error || ('发送失败（' + r.status + '）')); }
+      }).catch(function () { btn.disabled = false; btn.textContent = '获取验证码'; setMsg('网络不通，稍后再试'); });
     };
     document.getElementById('gs-primary').onclick = function () {
-      var email = document.getElementById('gs-email').value.trim().toLowerCase();
+      var email = getValidEmail();
+      if (!email) return;
       var pass = document.getElementById('gs-pass').value;
-      if (!email) { setMsg('先填邮箱'); return; }
       if (!pass) { setMsg('先填密码'); return; }
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { setMsg('邮箱格式不对'); return; }
-      if (mode === 'register' && pass.length < 8) { setMsg('密码至少 8 位'); return; }
-      var btn = this; btn.disabled = true;
-      var act = mode === 'login' ? 'login' : 'register';
-      authPost(act, { email: email, password: pass }).then(function (r) {
+      var btn = this;
+      if (mode === 'login') {
+        btn.disabled = true;
+        authPost('login', { email: email, password: pass }).then(function (r) {
+          handleAuthResult(r);
+          if (!r.ok) btn.disabled = false;
+        }).catch(function () { setMsg('网络不通，稍后再试'); btn.disabled = false; });
+        return;
+      }
+      if (pass.length < 8) { setMsg('密码至少 8 位'); return; }
+      var code = document.getElementById('gs-code').value.trim();
+      if (!/^\d{6}$/.test(code)) { setMsg('请填写 6 位邮箱验证码'); return; }
+      btn.disabled = true;
+      var act = mode === 'reset' ? 'reset' : 'register';
+      authPost(act, { email: email, code: code, password: pass }).then(function (r) {
         handleAuthResult(r);
         if (!r.ok) btn.disabled = false;
       }).catch(function () { setMsg('网络不通，稍后再试'); btn.disabled = false; });
@@ -435,6 +505,17 @@
         try { window.dispatchEvent(new CustomEvent('gh-account-change', { detail: { email: '' } })); } catch (e) {}
       }).catch(function () {});
     };
+
+    panel.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      var t = e.target;
+      if (!t || t.tagName !== 'INPUT') return;
+      if (t.id === 'gs-email' || t.id === 'gs-pass' || t.id === 'gs-code') {
+        e.preventDefault();
+        if (t.id === 'gs-code' && codeLeft <= 0) document.getElementById('gs-send').click();
+        else document.getElementById('gs-primary').click();
+      }
+    });
 
     paint();
   }
@@ -533,7 +614,7 @@
 <script src="assets/js/data/ex-jf16.js?v=20261211a"></script>
 <script src="assets/js/widgets.js?v=20261123b"></script>
 <script src="assets/js/core.js?v=20261211a"></script>
-<script src="../assets/ai-assistant.js?v=20261221b" defer></script>
+<script src="../assets/ai-assistant.js?v=20261223a" defer></script>
 <script src="/assets/guard-back.js?v=20261222b" defer></script>
 </body>
 </html>

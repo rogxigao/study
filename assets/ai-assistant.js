@@ -46,7 +46,7 @@
     '  <div id="aia-gate" hidden>',
     '    <div class="aia-gate-ico" aria-hidden="true">🔒</div>',
     '    <div class="aia-gate-title">AI 小助手需要登录后使用</div>',
-    '    <p class="aia-gate-sub">用邮箱注册 / 登录账号即可解锁，注册不需要验证码。</p>',
+    '    <p class="aia-gate-sub">用邮箱注册 / 登录账号即可解锁，注册需邮箱验证码。</p>',
     '    <button id="aia-gate-btn" type="button">去登录 / 注册</button>',
     '  </div>',
     '  <div id="aia-msgs"></div>',
