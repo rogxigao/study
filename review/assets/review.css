@@ -365,3 +365,8 @@ footer.site a:hover{color:var(--accent);}
   body{background:#fff;}
   .sec{break-inside:avoid;box-shadow:none;}
 }
+
+/* AI 批改/讲解里的数学公式（KaTeX） */
+.ai-body .katex { font-size: 1.05em; }
+.ai-body .katex-display { margin: 8px 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+.ai-body .ai-math-raw { font-family: var(--mono); font-size: .92em; background: var(--surface); padding: 1px 4px; border-radius: 4px; word-break: break-all; }

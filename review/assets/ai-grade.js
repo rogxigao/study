@@ -16,6 +16,43 @@
     });
   }
 
+  // ---------- 数学公式（KaTeX；脚本加载时预加载 /assets/katex/） ----------
+  function ensureKatex() {
+    if (window.__reviewKatex) return;
+    window.__reviewKatex = 1;
+    if (!window.katex) {
+      var css = document.createElement('link');
+      css.rel = 'stylesheet';
+      css.href = '/assets/katex/katex.min.css';
+      document.head.appendChild(css);
+      var sc = document.createElement('script');
+      sc.src = '/assets/katex/katex.min.js';
+      document.head.appendChild(sc);
+    }
+  }
+  function mathHtml(tex, display, raw) {
+    if (window.katex && typeof window.katex.renderToString === 'function') {
+      try {
+        return window.katex.renderToString(tex, { displayMode: !!display, throwOnError: false, strict: 'ignore' });
+      } catch (e) {}
+    }
+    ensureKatex();
+    return '<span class="ai-math-raw">' + esc(raw || tex) + '</span>';
+  }
+  function extractMath(text, maths) {
+    function stash(tex, display, raw) {
+      maths.push({ tex: String(tex || '').trim(), display: !!display, raw: raw });
+      return display ? '\n\u0001' + (maths.length - 1) + '\u0001\n' : '\u0001' + (maths.length - 1) + '\u0001';
+    }
+    text = text.replace(/\$\$([\s\S]+?)\$\$/g, function (m, tex) { return stash(tex, true, m); });
+    text = text.replace(/\\\[([\s\S]*?)\\\]/g, function (m, tex) { return stash(tex, true, m); });
+    text = text.replace(/\\\(([\s\S]*?)\\\)/g, function (m, tex) { return stash(tex, false, m); });
+    text = text.replace(/(^|[^$\\])\$(?!\$)([^\s$\n](?:[^$\n]*?[^\s$\n])?)\$(?!\$)/g, function (m, pre, tex) {
+      return pre + stash(tex, false, m.slice(pre.length));
+    });
+    return text;
+  }
+
   function inlineMd(raw) {
     var s = esc(raw);
     s = s.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
@@ -24,21 +61,33 @@
     return s;
   }
 
-  /* 只处理代码块（```lang ... ```）、加粗、行内代码、小标题；换行交给容器的 pre-wrap */
+  /* 处理代码块（```lang ... ```）、公式、加粗、行内代码、小标题；换行交给容器的 pre-wrap */
   function md(text) {
-    var rest = String(text == null ? '' : text);
+    var codes = [];
+    var maths = [];
+    var rest = String(text == null ? '' : text).replace(/```[ \t]*([\w+#.-]*)[ \t]*\r?\n?([\s\S]*?)(?:```|$)/g, function (_, lang, code) {
+      codes.push(code.replace(/\r?\n$/, ''));
+      return '\u0000' + (codes.length - 1) + '\u0000';
+    });
+    rest = extractMath(rest, maths);
     var out = '';
     var last = 0;
-    var re = /```[ \t]*([\w+#.-]*)[ \t]*\r?\n?([\s\S]*?)(?:```|$)/g;
+    var re = /\u0000(\d+)\u0000/g;
     var m;
     while ((m = re.exec(rest))) {
       out += inlineMd(rest.slice(last, m.index));
-      out += '<pre class="ai-code"><code>' + esc(m[2].replace(/\r?\n$/, '')) + '</code></pre>';
+      out += '<pre class="ai-code"><code>' + esc(codes[+m[1]] || '') + '</code></pre>';
       last = re.lastIndex;
     }
     out += inlineMd(rest.slice(last));
+    out = out.replace(/\u0001(\d+)\u0001/g, function (_, i) {
+      var mm = maths[+i];
+      return mm ? mathHtml(mm.tex, mm.display, mm.raw) : '';
+    });
     return out;
   }
+
+  try { ensureKatex(); } catch (e) {}
 
   /* ---------- 登录门槛 ---------- */
   function checkLogin() {

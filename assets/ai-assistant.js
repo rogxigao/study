@@ -22,6 +22,8 @@
   var quote = '';       // 当前引用（选中文本）
   var pendingSel = '';  // 刚选中的文本
   var abortCtrl = null;
+  var streamEl = null, streamAcc = '';
+  var katexState = 0;   // 0=未加载 1=加载中 2=已加载/失败
 
   // ---------- DOM ----------
   var root = document.createElement('div');
@@ -96,6 +98,38 @@
     });
   }
 
+  // ---------- 数学公式（KaTeX 懒加载 /assets/katex/） ----------
+  function ensureKatex() {
+    if (window.katex || katexState) return;
+    katexState = 1;
+    var css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = '/assets/katex/katex.min.css';
+    document.head.appendChild(css);
+    var sc = document.createElement('script');
+    sc.src = '/assets/katex/katex.min.js';
+    sc.onload = function () { katexState = 2; onKatexReady(); };
+    sc.onerror = function () { katexState = 2; };
+    document.head.appendChild(sc);
+  }
+  function onKatexReady() {
+    if (streamEl && document.body.contains(streamEl)) {
+      streamEl.innerHTML = md(streamAcc);
+      scrollBottom();
+    } else {
+      renderAll();
+    }
+  }
+  function mathHtml(tex, display, raw) {
+    if (window.katex && typeof window.katex.renderToString === 'function') {
+      try {
+        return window.katex.renderToString(tex, { displayMode: !!display, throwOnError: false, strict: 'ignore' });
+      } catch (e) {}
+    }
+    ensureKatex();
+    return '<span class="aia-math-raw">' + esc(raw || tex) + '</span>';
+  }
+
   function inlineMd(s) {
     return esc(s)
       .replace(/`([^`\n]+)`/g, '<code class="aia-ic">$1</code>')
@@ -103,13 +137,30 @@
       .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
   }
 
-  /* 轻量 Markdown → HTML：代码块、行内代码、粗体/斜体、标题、列表、引用、段落 */
+  /* 抽出 LaTeX 公式（$$...$$ / \[...\] / \(...\) / $...$）用占位符暂存，最后交给 KaTeX 渲染 */
+  function extractMath(text, maths) {
+    function stash(tex, display, raw) {
+      maths.push({ tex: String(tex || '').trim(), display: !!display, raw: raw });
+      return display ? '\n\u0001' + (maths.length - 1) + '\u0001\n' : '\u0001' + (maths.length - 1) + '\u0001';
+    }
+    text = text.replace(/\$\$([\s\S]+?)\$\$/g, function (m, tex) { return stash(tex, true, m); });
+    text = text.replace(/\\\[([\s\S]*?)\\\]/g, function (m, tex) { return stash(tex, true, m); });
+    text = text.replace(/\\\(([\s\S]*?)\\\)/g, function (m, tex) { return stash(tex, false, m); });
+    text = text.replace(/(^|[^$\\])\$(?!\$)([^\s$\n](?:[^$\n]*?[^\s$\n])?)\$(?!\$)/g, function (m, pre, tex) {
+      return pre + stash(tex, false, m.slice(pre.length));
+    });
+    return text;
+  }
+
+  /* 轻量 Markdown → HTML：代码块、公式、行内代码、粗体/斜体、标题、列表、引用、段落 */
   function md(src) {
     var codes = [];
     var text = String(src).replace(/```([A-Za-z0-9_+-]*)[ \t]*\r?\n?([\s\S]*?)```/g, function (_, lang, code) {
       codes.push({ lang: lang, code: code.replace(/\n$/, '') });
       return '\u0000' + (codes.length - 1) + '\u0000';
     });
+    var maths = [];
+    text = extractMath(text, maths);
     var lines = text.split(/\r?\n/);
     var out = '';
     var list = '';
@@ -125,6 +176,11 @@
         out += '<div class="aia-code"><div class="aia-code-bar"><span>' + lang +
           '</span><button class="aia-copy" type="button">复制</button></div><pre><code>' +
           esc(c.code) + '</code></pre></div>';
+        return;
+      }
+      if ((m = t.match(/^\u0001(\d+)\u0001$/)) && maths[+m[1]] && maths[+m[1]].display) {
+        closeList();
+        out += '<div class="aia-math-block">\u0001' + m[1] + '\u0001</div>';
         return;
       }
       if (!t.trim()) { closeList(); return; }
@@ -152,6 +208,10 @@
       out += '<p>' + inlineMd(t) + '</p>';
     });
     closeList();
+    out = out.replace(/\u0001(\d+)\u0001/g, function (_, i) {
+      var mm = maths[+i];
+      return mm ? mathHtml(mm.tex, mm.display, mm.raw) : '';
+    });
     return out;
   }
 
@@ -254,6 +314,8 @@
 
     var acc = '';
     var timedOut = false;
+    streamEl = assistantEl;
+    streamAcc = '';
     var timer = null;
 
     try { abortCtrl = new AbortController(); } catch (e) { abortCtrl = null; }
@@ -303,6 +365,7 @@
                 var delta = choice && choice.delta && choice.delta.content;
                 if (delta) {
                   acc += delta;
+                  streamAcc = acc;
                   assistantEl.innerHTML = md(acc);
                   scrollBottom();
                 }
@@ -322,6 +385,7 @@
           got = (c0 && ((c0.message && c0.message.content) || (c0.delta && c0.delta.content))) || '';
         } catch (e) { got = raw; }
         acc = got || '';
+        streamAcc = acc;
         assistantEl.innerHTML = md(acc || '（没有返回内容）');
         scrollBottom();
       });
@@ -363,6 +427,8 @@
         msgsEl.appendChild(eb3);
       }
     }).then(function () {
+      streamEl = null;
+      streamAcc = '';
       busy = false;
       sendBtn.disabled = false;
       abortCtrl = null;

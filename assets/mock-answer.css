@@ -114,3 +114,8 @@ html[data-theme="dark"] .nav a.is-bad{background:#33201E;color:#E39A90}
   .ma-res-note{margin-left:0;flex-basis:100%}
   .ma-judge{padding:10px 10px 9px}
 }
+
+/* AI 讲解/批改里的数学公式（KaTeX） */
+.ma-body .katex, .ma-ref .katex { font-size: 1.05em; }
+.ma-body .katex-display, .ma-ref .katex-display { margin: 8px 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+.ma-body .ai-math-raw, .ma-ref .ai-math-raw { font-family: var(--mono,"Cascadia Mono",Consolas,monospace); font-size: .92em; background: var(--s2,#F4F1EA); padding: 1px 4px; border-radius: 4px; word-break: break-all; }

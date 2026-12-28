@@ -450,3 +450,10 @@ html[data-theme="light"] #aia-root {
   #aia-fab span { display: none; }
   #aia-fab svg { width: 19px; height: 19px; }
 }
+
+/* 数学公式：KaTeX 渲染（懒加载 /assets/katex/） */
+.aia-msg .katex { font-size: 1.05em; }
+.aia-msg .katex-display { margin: 9px 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+.aia-msg .aia-math-block { margin: 8px 0; overflow-x: auto; overflow-y: hidden; max-width: 100%; }
+.aia-msg .aia-math-block > .katex-display { margin: 0; }
+.aia-msg .aia-math-raw { font-family: var(--aia-mono); font-size: .92em; background: var(--aia-code-bg); padding: 1px 4px; border-radius: 4px; word-break: break-all; }

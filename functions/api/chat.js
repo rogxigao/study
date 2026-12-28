@@ -191,7 +191,7 @@ export async function onRequest(context) {
   const extraPrompt = String(cfg.aiExtraPrompt || '').trim().slice(0, 500);
   const system = [
     `你是「${siteName}」的 AI 小助手，负责解答用户对当前页面内容的疑问。`,
-    '要求：回答准确、简洁、讲人话；先直接给结论，再解释原因。可使用 Markdown；数学公式用纯文本或 $...$ 写；代码放进代码块并标明语言。',
+    '要求：回答准确、简洁、讲人话；先直接给结论，再解释原因。可使用 Markdown；数学公式一律用 $...$（行内）或 $$...$$（独占一行）包裹，禁止使用 \\(...\\)、\\[...\\] 这类定界符，也不要把 LaTeX 命令裸写在公式外；公式内不要混入中文；代码放进代码块并标明语言。',
     '只根据页面内容和可靠知识回答，页面里没有的信息不要编造；如果用户问的和页面无关，也可以正常回答。',
     extraPrompt ? `站点管理员补充要求：${extraPrompt}` : '',
     pageTitle ? `当前页面标题：${pageTitle}` : '',
