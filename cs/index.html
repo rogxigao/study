@@ -2,6 +2,7 @@
 <html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="utf-8">
+<script>/* 主题初始化：按 gh-theme 或系统偏好设置 data-theme，避免首屏闪烁 */(function(){try{var t=localStorage.getItem("gh-theme");if(t!=="light"&&t!=="dark"){t=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";}document.documentElement.setAttribute("data-theme",t);document.documentElement.style.colorScheme=t;}catch(e){document.documentElement.setAttribute("data-theme","light");}})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>计算机科学概论 · 双语精读 | Computer Science: An Overview</title>
 <meta name="description" content="Brookshear《计算机科学概论》双语学习站：章节精读、结构图与交互演示、英文术语表、纯英文考试考点清单与自测卷。">
@@ -507,7 +508,7 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
   .w,.fig,.ex,.def,.key,.tip,.warn,.exam{break-inside:avoid}
 }
 </style>
-<link rel="stylesheet" href="../assets/account.css?v=20261223a">
+<link rel="stylesheet" href="../assets/account.css?v=20261228a">
 <link rel="stylesheet" href="../assets/ai-assistant.css?v=20261221b">
 <script id="gahaga-sync">
 /* gahaga 进度同步 v2（邮箱账号）— 注入到课程页 <head> 末尾，占位符 cs / cs.overview.v1 由 tools/inject-sync.js 替换 */
@@ -1133,7 +1134,7 @@ ST.ex  = ST.ex  || {};
 ST.qz  = ST.qz  || {};
 ST.wrong = ST.wrong || {};
 ST.check = ST.check || {};
-ST.theme = ST.theme || 'light';
+(function(){var g='';try{g=localStorage.getItem('gh-theme')||'';}catch(e){}if(g==='light'||g==='dark'){ST.theme=g;}else if(ST.theme!=='light'&&ST.theme!=='dark'){ST.theme=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}})();
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(ST)); }catch(e){} }
 
 function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -1881,10 +1882,21 @@ window.addEventListener('resize', syncTermCard);
 
 /* theme */
 function applyTheme(){
-  document.documentElement.setAttribute('data-theme', ST.theme||'light');
+  var t = ST.theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', t);
+  try{ document.documentElement.style.colorScheme = t; }catch(e){}
 }
 byId('theme').addEventListener('click', function(){
   ST.theme = ST.theme==='dark' ? 'light' : 'dark'; save(); applyTheme();
+  try{
+    localStorage.setItem('gh-theme', ST.theme);
+    window.dispatchEvent(new CustomEvent('gh-theme-change', { detail: { theme: ST.theme, source: 'page-button' } }));
+  }catch(e){}
+});
+window.addEventListener('gh-theme-change', function(e){
+  var t = e && e.detail && e.detail.theme;
+  if(t !== 'light' && t !== 'dark') return;
+  ST.theme = t; save(); applyTheme();
 });
 
 /* nav buttons */
@@ -5234,6 +5246,7 @@ var QUIZ = [
 
 </script>
 <script src="../assets/ai-assistant.js?v=20261223a" defer></script>
-<script src="/assets/guard-back.js?v=20261222b" defer></script>
+<script src="/assets/guard-back.js?v=20261228a" defer></script>
+<script src="/assets/theme.js?v=20261228a" defer></script>
 </body>
 </html>

@@ -2,13 +2,14 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<script>/* 主题初始化：按 gh-theme 或系统偏好设置 data-theme，避免首屏闪烁 */(function(){try{var t=localStorage.getItem("gh-theme");if(t!=="light"&&t!=="dark"){t=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";}document.documentElement.setAttribute("data-theme",t);document.documentElement.style.colorScheme=t;}catch(e){document.documentElement.setAttribute("data-theme","light");}})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>模拟考二 · C语言模拟考 | 课程精读</title>
 <meta name="description" content="C语言模拟考二（考试2044）17道题面，含编程题与填空题。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%2324483e'/%3E%3Ctext x='32' y='43' font-family='Consolas,monospace' font-size='25' font-weight='700' fill='%23ffffff' text-anchor='middle'%3EC%3C/text%3E%3C/svg%3E">
 <style>
 :root{--bg:#FAF9F6;--surface:#fff;--s2:#F4F1EA;--ink:#17181A;--ink2:#4B4D52;--ink3:#8B8C90;--line:#E6E1D6;--accent:#24483E;--soft:#E4EDE9;--amber:#93651A;--amberSoft:#F8EFDB;--violet:#5B4A7A;--violetSoft:#EEEAF5;--serif:"Iowan Old Style",Palatino,Georgia,"Songti SC",serif;--mono:"Cascadia Mono",Consolas,"Microsoft YaHei",monospace;--ease:cubic-bezier(.16,1,.3,1)}
-@media(prefers-color-scheme:dark){:root{--bg:#141416;--surface:#1C1D20;--s2:#232428;--ink:#EDEBE6;--ink2:#B4B2AC;--ink3:#82807B;--line:#2E2F33;--accent:#8FBFB0;--soft:#1F2E2A;--amber:#D5A94E;--amberSoft:#2A2417;--violet:#A995C9;--violetSoft:#241F2E}}
+html[data-theme="dark"]{--bg:#141416;--surface:#1C1D20;--s2:#232428;--ink:#EDEBE6;--ink2:#B4B2AC;--ink3:#82807B;--line:#2E2F33;--accent:#8FBFB0;--soft:#1F2E2A;--amber:#D5A94E;--amberSoft:#2A2417;--violet:#A995C9;--violetSoft:#241F2E}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased}
 .wrap{max-width:860px;margin:0 auto;padding:52px 22px 84px}
@@ -25,7 +26,7 @@ h1.lead{font-family:var(--serif);font-size:29px;line-height:1.3;font-weight:600;
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px 22px 17px;margin-bottom:17px}
 .head{display:flex;align-items:center;gap:10px;margin-bottom:13px;flex-wrap:wrap}
 .no{display:inline-flex;align-items:center;justify-content:center;width:27px;height:27px;border-radius:7px;background:var(--accent);color:var(--surface);font-size:13px;font-weight:600;flex:none;font-family:var(--mono)}
-@media(prefers-color-scheme:dark){.no{color:#141416}}
+html[data-theme="dark"] .no{color:#141416}
 h2{font-size:16.5px;font-weight:600;flex:1;margin:0;font-family:var(--serif)}
 .tag{font-size:11px;padding:2px 8px;border-radius:20px;flex:none}
 .tag.code{background:var(--soft);color:var(--accent)}
@@ -37,8 +38,8 @@ pre.body .h:first-child{margin-top:0}
 .tip{font-size:12.5px;color:var(--ink3);margin-top:28px;text-align:center;line-height:1.9}
 .back{display:inline-block;margin-top:8px;color:var(--accent);text-decoration:none;font-size:13px}
 </style>
-<link rel="stylesheet" href="../assets/account.css?v=20261223a">
-<link rel="stylesheet" href="../assets/mock-answer.css?v=20261221d">
+<link rel="stylesheet" href="../assets/account.css?v=20261228a">
+<link rel="stylesheet" href="../assets/mock-answer.css?v=20261228a">
 <link rel="stylesheet" href="../assets/ai-assistant.css?v=20261221b">
 </head>
 <body>
@@ -545,6 +546,7 @@ A[i] 为17位数字本体码的值。为便于程序设计，把计算过程分�
 <script src="../review/assets/ai-grade.js?v=20261221d"></script>
 <script src="../assets/mock-answer.js?v=20261221d"></script>
 <script src="../assets/account.js?v=20261223a"></script>
-<script src="/assets/guard-back.js?v=20261222b" defer></script>
+<script src="/assets/guard-back.js?v=20261228a" defer></script>
+<script src="/assets/theme.js?v=20261228a" defer></script>
 </body>
 </html>

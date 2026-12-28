@@ -51,12 +51,12 @@
   color:var(--ink-2);font-size:11px;font-family:var(--mono);cursor:pointer;padding:0;line-height:24px;
 }
 .pr-choice .pc-btns button:hover{border-color:var(--accent);color:var(--accent);}
-.pr-choice .pc-btns button.sel{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;}
+.pr-choice .pc-btns button.sel{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:700;}
 .pr-choice.is-ok{border-color:color-mix(in srgb,var(--ok) 50%,var(--line));background:var(--ok-soft);}
 .pr-choice.is-bad{border-color:color-mix(in srgb,var(--bad) 50%,var(--line));background:var(--bad-soft);}
-.pr-choice .pc-btns button.ok{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:700;}
+.pr-choice .pc-btns button.ok{background:var(--ok);border-color:var(--ok);color:var(--bg);font-weight:700;}
 .pr-choice .pc-btns button.ok.sel{background:var(--ok);}
-.pr-choice .pc-btns button.bad{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:700;}
+.pr-choice .pc-btns button.bad{background:var(--bad);border-color:var(--bad);color:var(--bg);font-weight:700;}
 .pr-choice .pc-btns button:disabled{cursor:default;}
 .pr-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center;}
 .pr-result{margin-top:10px;padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.7;}

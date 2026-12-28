@@ -13,9 +13,7 @@
   --gh-bad: #B23A2E;
   --gh-bad-soft: #FBECE9;
 }
-@media (prefers-color-scheme: dark){
-  :root{
-    --gh-line: var(--line, #2E2F33);
+html[data-theme="dark"]{--gh-line: var(--line, #2E2F33);
     --gh-ink: var(--ink, #EDEBE6);
     --gh-ink2: var(--ink-2, var(--ink2, #B4B2AC));
     --gh-ink3: var(--ink-3, var(--ink3, #82807B));
@@ -24,9 +22,7 @@
     --gh-accent: var(--accent, #8FBFB0);
     --gh-accent-soft: var(--accent-soft, var(--soft, #1F2E2A));
     --gh-bad: #F09388;
-    --gh-bad-soft: #3B2220;
-  }
-}
+    --gh-bad-soft: #3B2220;}
 
 /* 顶部简洁条（首页 / C语言专栏用） */
 .gh-simplebar{
@@ -142,13 +138,9 @@ body.gh-acc-open{overflow: hidden;}
 .gh-acc-pop button.gh-pri, #gsync-panel button.pri{
   display: block; width: 100%; background: var(--gh-accent); border-color: var(--gh-accent); color: #fff; font-weight: 600;
 }
-@media (prefers-color-scheme: dark){
-  .gh-acc-pop button.gh-pri, #gsync-panel button.pri{color: #141416;}
-}
+html[data-theme="dark"] .gh-acc-pop button.gh-pri, html[data-theme="dark"] #gsync-panel button.pri{color: #141416;}
 .gh-acc-pop button.gh-pri:hover, #gsync-panel button.pri:hover{filter: brightness(1.06); color: #fff;}
-@media (prefers-color-scheme: dark){
-  .gh-acc-pop button.gh-pri:hover, #gsync-panel button.pri:hover{color: #141416;}
-}
+html[data-theme="dark"] .gh-acc-pop button.gh-pri:hover, html[data-theme="dark"] #gsync-panel button.pri:hover{color: #141416;}
 .gh-acc-pop button.gh-blk, #gsync-panel button.blk{display: block; width: 100%; margin-bottom: 6px;}
 .gh-acc-pop button.gh-linkbtn{border: 0; background: transparent; padding: 0; color: var(--gh-accent); font-size: 12px;}
 .gh-acc-pop button.gh-linkbtn:hover{text-decoration: underline; background: transparent;}

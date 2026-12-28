@@ -56,16 +56,19 @@
       '.gb-msg{min-height:1.5em;font-size:12.5px;line-height:1.65;margin:10px 0 0;color:#b23a2e;white-space:pre-wrap}' +
       '.gb-msg.ok{color:#1f5e4f}' +
       '.gb-foot{display:flex;justify-content:flex-end;margin-top:10px}' +
-      '@media (prefers-color-scheme: dark){' +
-        '.gb-card{background:#1c211e;color:#ecefe9;border-color:#2e3631}' +
-        '.gb-title{color:#ecefe9}.gb-desc,.gb-label{color:#a6b1aa}.gb-desc b{color:#ecefe9}' +
-        '.gb-inp{background:#141916;border-color:#303933;color:#ecefe9}' +
-        '.gb-x{color:#8e9992}.gb-x:hover{background:#262e29;color:#ecefe9}' +
-        '.gb-btn{background:#1c211e;border-color:#333c36;color:#ecefe9}' +
-        '.gb-btn.ghost{color:#a6b1aa}' +
-        '.gb-btn.pri{background:#8fbfb0;border-color:#8fbfb0;color:#121815}.gb-btn.pri:hover{color:#121815}' +
-        '.gb-msg{color:#e79b8c}.gb-msg.ok{color:#8fbfb0}' +
-      '}';
+      'html[data-theme="dark"] .gb-card{background:#1c211e;color:#ecefe9;border-color:#2e3631}' +
+      'html[data-theme="dark"] .gb-title{color:#ecefe9}' +
+      'html[data-theme="dark"] .gb-desc,html[data-theme="dark"] .gb-label{color:#a6b1aa}' +
+      'html[data-theme="dark"] .gb-desc b{color:#ecefe9}' +
+      'html[data-theme="dark"] .gb-inp{background:#141916;border-color:#303933;color:#ecefe9}' +
+      'html[data-theme="dark"] .gb-x{color:#8e9992}' +
+      'html[data-theme="dark"] .gb-x:hover{background:#262e29;color:#ecefe9}' +
+      'html[data-theme="dark"] .gb-btn{background:#1c211e;border-color:#333c36;color:#ecefe9}' +
+      'html[data-theme="dark"] .gb-btn.ghost{color:#a6b1aa}' +
+      'html[data-theme="dark"] .gb-btn.pri{background:#8fbfb0;border-color:#8fbfb0;color:#121815}' +
+      'html[data-theme="dark"] .gb-btn.pri:hover{color:#121815}' +
+      'html[data-theme="dark"] .gb-msg{color:#e79b8c}' +
+      'html[data-theme="dark"] .gb-msg.ok{color:#8fbfb0}';;
     document.head.appendChild(st);
   }
 
